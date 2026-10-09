@@ -1,0 +1,80 @@
+{
+  "classes": [
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary"
+  ],
+  "images": {
+    "train": 4480,
+    "val": 560,
+    "test": 560
+  },
+  "val_accuracy": 0.9928571428571429,
+  "test_accuracy": 0.9892857142857143,
+  "report": {
+    "glioma": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 140.0
+    },
+    "meningioma": {
+      "precision": 0.9655172413793104,
+      "recall": 1.0,
+      "f1-score": 0.9824561403508771,
+      "support": 140.0
+    },
+    "notumor": {
+      "precision": 1.0,
+      "recall": 0.9785714285714285,
+      "f1-score": 0.9891696750902527,
+      "support": 140.0
+    },
+    "pituitary": {
+      "precision": 0.9927536231884058,
+      "recall": 0.9785714285714285,
+      "f1-score": 0.9856115107913669,
+      "support": 140.0
+    },
+    "accuracy": 0.9892857142857143,
+    "macro avg": {
+      "precision": 0.9895677161419291,
+      "recall": 0.9892857142857143,
+      "f1-score": 0.9893093315581242,
+      "support": 560.0
+    },
+    "weighted avg": {
+      "precision": 0.989567716141929,
+      "recall": 0.9892857142857143,
+      "f1-score": 0.9893093315581242,
+      "support": 560.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      140,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      140,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      137,
+      1
+    ],
+    [
+      0,
+      3,
+      0,
+      137
+    ]
+  ]
+}

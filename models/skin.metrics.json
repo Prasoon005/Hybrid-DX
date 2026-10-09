@@ -1,0 +1,140 @@
+{
+  "classes": [
+    "Actinic keratosis",
+    "Basal cell carcinoma",
+    "Benign keratosis",
+    "Dermatofibroma",
+    "Melanocytic nevus (mole)",
+    "Melanoma",
+    "Vascular lesion"
+  ],
+  "images": {
+    "train": 8012,
+    "val": 1001,
+    "test": 1002
+  },
+  "val_accuracy": 0.8531468531468531,
+  "test_accuracy": 0.8582834331337326,
+  "report": {
+    "Actinic keratosis": {
+      "precision": 0.7272727272727273,
+      "recall": 0.75,
+      "f1-score": 0.7384615384615385,
+      "support": 32.0
+    },
+    "Basal cell carcinoma": {
+      "precision": 0.8727272727272727,
+      "recall": 0.9230769230769231,
+      "f1-score": 0.897196261682243,
+      "support": 52.0
+    },
+    "Benign keratosis": {
+      "precision": 0.76,
+      "recall": 0.6909090909090909,
+      "f1-score": 0.7238095238095238,
+      "support": 110.0
+    },
+    "Dermatofibroma": {
+      "precision": 0.625,
+      "recall": 0.9090909090909091,
+      "f1-score": 0.7407407407407407,
+      "support": 11.0
+    },
+    "Melanocytic nevus (mole)": {
+      "precision": 0.9375975039001561,
+      "recall": 0.8956780923994039,
+      "f1-score": 0.9161585365853658,
+      "support": 671.0
+    },
+    "Melanoma": {
+      "precision": 0.6214285714285714,
+      "recall": 0.7767857142857143,
+      "f1-score": 0.6904761904761905,
+      "support": 112.0
+    },
+    "Vascular lesion": {
+      "precision": 0.8235294117647058,
+      "recall": 1.0,
+      "f1-score": 0.9032258064516129,
+      "support": 14.0
+    },
+    "accuracy": 0.8582834331337326,
+    "macro avg": {
+      "precision": 0.7667936410133477,
+      "recall": 0.8493629613945773,
+      "f1-score": 0.8014383711724593,
+      "support": 1002.0
+    },
+    "weighted avg": {
+      "precision": 0.8676515791779003,
+      "recall": 0.8582834331337326,
+      "f1-score": 0.8610509413950879,
+      "support": 1002.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      24,
+      0,
+      6,
+      1,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      48,
+      1,
+      1,
+      2,
+      0,
+      0
+    ],
+    [
+      5,
+      1,
+      76,
+      1,
+      19,
+      8,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      10,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      5,
+      14,
+      2,
+      601,
+      45,
+      3
+    ],
+    [
+      3,
+      0,
+      3,
+      1,
+      18,
+      87,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      14
+    ]
+  ]
+}

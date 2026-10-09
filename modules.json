@@ -1,0 +1,8 @@
+[
+  {"id": "skin", "name": "Skin", "type": "image", "hint": "A close, well-lit photo of one skin lesion. Dermatoscope images work best."},
+  {"id": "brain", "name": "Brain", "type": "image", "hint": "One brain MRI slice saved as JPG or PNG."},
+  {"id": "eye", "name": "Eye", "type": "image", "hint": "A retinal fundus photograph from an eye clinic, not a phone photo of the eye."},
+  {"id": "hair", "name": "Hair", "type": "image", "hint": "A close photo of the affected scalp area."},
+  {"id": "diabetes", "name": "Diabetes", "type": "tabular", "hint": "Enter the readings from a routine check-up."},
+  {"id": "heart", "name": "Heart", "type": "tabular", "hint": "Enter the readings from a routine cardiac check-up."}
+]

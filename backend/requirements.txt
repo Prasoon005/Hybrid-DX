@@ -1,0 +1,13 @@
+# Pinned to the versions the models were trained and tested with.
+# scikit-learn must match the version that wrote models/*.joblib, or loading fails.
+fastapi==0.143.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.32
+pillow==12.3.0
+numpy==2.5.3
+pandas==3.0.6
+scikit-learn==1.9.1
+joblib==1.6.0
+torch==2.14.1
+torchvision==0.29.1
+transformers==5.19.0

@@ -1,0 +1,87 @@
+{
+  "target": "Outcome",
+  "labels": [
+    "No diabetes",
+    "Diabetes"
+  ],
+  "features": [
+    {
+      "name": "Pregnancies",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 17.0,
+      "default": 3,
+      "step": 1
+    },
+    {
+      "name": "Glucose",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 199.0,
+      "default": 117,
+      "step": 1
+    },
+    {
+      "name": "BloodPressure",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 122.0,
+      "default": 72,
+      "step": 1
+    },
+    {
+      "name": "SkinThickness",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 99.0,
+      "default": 23,
+      "step": 1
+    },
+    {
+      "name": "Insulin",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 846.0,
+      "default": 30,
+      "step": 1
+    },
+    {
+      "name": "BMI",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 67.1,
+      "default": 32.0,
+      "step": "any"
+    },
+    {
+      "name": "DiabetesPedigreeFunction",
+      "kind": "numeric",
+      "min": 0.078,
+      "max": 2.42,
+      "default": 0.37,
+      "step": "any"
+    },
+    {
+      "name": "Age",
+      "kind": "numeric",
+      "min": 21.0,
+      "max": 81.0,
+      "default": 29,
+      "step": 1
+    }
+  ],
+  "metrics": {
+    "algorithm": "Logistic regression",
+    "cv_roc_auc": {
+      "Logistic regression": 0.8316043743078627,
+      "Random forest": 0.8239188815060908,
+      "Gradient boosting": 0.8017940199335548
+    },
+    "test_accuracy": 0.7142857142857143,
+    "test_roc_auc": 0.8229629629629629,
+    "rows": {
+      "train": 614,
+      "test": 154
+    }
+  }
+}

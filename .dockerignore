@@ -1,0 +1,15 @@
+.git
+.venv
+venv
+**/__pycache__
+*.pyc
+*.csv
+*.zip
+.env
+.env.*
+kaggle.json
+stratum
+training
+frontend/stratum-prompt.md
+Dockerfile
+.dockerignore

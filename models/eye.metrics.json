@@ -1,0 +1,80 @@
+{
+  "classes": [
+    "cataract",
+    "diabetic_retinopathy",
+    "glaucoma",
+    "normal"
+  ],
+  "images": {
+    "train": 3373,
+    "val": 422,
+    "test": 422
+  },
+  "val_accuracy": 0.9146919431279621,
+  "test_accuracy": 0.919431279620853,
+  "report": {
+    "cataract": {
+      "precision": 0.9607843137254902,
+      "recall": 0.9423076923076923,
+      "f1-score": 0.9514563106796117,
+      "support": 104.0
+    },
+    "diabetic_retinopathy": {
+      "precision": 0.9908256880733946,
+      "recall": 0.9818181818181818,
+      "f1-score": 0.9863013698630136,
+      "support": 110.0
+    },
+    "glaucoma": {
+      "precision": 0.8787878787878788,
+      "recall": 0.8613861386138614,
+      "f1-score": 0.87,
+      "support": 101.0
+    },
+    "normal": {
+      "precision": 0.8482142857142857,
+      "recall": 0.8878504672897196,
+      "f1-score": 0.867579908675799,
+      "support": 107.0
+    },
+    "accuracy": 0.919431279620853,
+    "macro avg": {
+      "precision": 0.9196530415752623,
+      "recall": 0.9183406200073637,
+      "f1-score": 0.9188343973046061,
+      "support": 422.0
+    },
+    "weighted avg": {
+      "precision": 0.9204476271197362,
+      "recall": 0.919431279620853,
+      "f1-score": 0.9197764389192457,
+      "support": 422.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      98,
+      0,
+      3,
+      3
+    ],
+    [
+      0,
+      108,
+      0,
+      2
+    ],
+    [
+      1,
+      1,
+      87,
+      12
+    ],
+    [
+      3,
+      0,
+      9,
+      95
+    ]
+  ]
+}

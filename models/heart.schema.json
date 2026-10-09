@@ -1,0 +1,120 @@
+{
+  "target": "HeartDisease",
+  "labels": [
+    "No heart disease",
+    "Heart disease"
+  ],
+  "features": [
+    {
+      "name": "Age",
+      "kind": "numeric",
+      "min": 28.0,
+      "max": 77.0,
+      "default": 54,
+      "step": 1
+    },
+    {
+      "name": "Sex",
+      "kind": "categorical",
+      "options": [
+        "F",
+        "M"
+      ],
+      "default": "M"
+    },
+    {
+      "name": "ChestPainType",
+      "kind": "categorical",
+      "options": [
+        "ASY",
+        "ATA",
+        "NAP",
+        "TA"
+      ],
+      "default": "ASY"
+    },
+    {
+      "name": "RestingBP",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 200.0,
+      "default": 130,
+      "step": 1
+    },
+    {
+      "name": "Cholesterol",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 603.0,
+      "default": 223,
+      "step": 1
+    },
+    {
+      "name": "FastingBS",
+      "kind": "numeric",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0,
+      "step": 1
+    },
+    {
+      "name": "RestingECG",
+      "kind": "categorical",
+      "options": [
+        "LVH",
+        "Normal",
+        "ST"
+      ],
+      "default": "Normal"
+    },
+    {
+      "name": "MaxHR",
+      "kind": "numeric",
+      "min": 60.0,
+      "max": 202.0,
+      "default": 138,
+      "step": 1
+    },
+    {
+      "name": "ExerciseAngina",
+      "kind": "categorical",
+      "options": [
+        "N",
+        "Y"
+      ],
+      "default": "N"
+    },
+    {
+      "name": "Oldpeak",
+      "kind": "numeric",
+      "min": -2.6,
+      "max": 6.2,
+      "default": 0.6,
+      "step": "any"
+    },
+    {
+      "name": "ST_Slope",
+      "kind": "categorical",
+      "options": [
+        "Down",
+        "Flat",
+        "Up"
+      ],
+      "default": "Flat"
+    }
+  ],
+  "metrics": {
+    "algorithm": "Random forest",
+    "cv_roc_auc": {
+      "Logistic regression": 0.9213880588948339,
+      "Random forest": 0.9236809692365249,
+      "Gradient boosting": 0.9218318547857842
+    },
+    "test_accuracy": 0.907608695652174,
+    "test_roc_auc": 0.9323290291726447,
+    "rows": {
+      "train": 734,
+      "test": 184
+    }
+  }
+}
