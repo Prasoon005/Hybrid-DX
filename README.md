@@ -18,41 +18,359 @@ routine check-up readings (diabetes, heart disease).
 > **Disclaimer:** Hybrid DX is an academic research project and is not a medical device.
 > Its predictions are not a diagnosis and must not be used for clinical decisions.
 
+![Hybrid DX landing page](docs/screenshots/overview/landing-page.png)
+
+## Contents
+
+- [Models](#models)
+- [Application walkthrough](#application-walkthrough)
+  - [Landing page and module selection](#landing-page-and-module-selection)
+  - [Image modules: how a scan works](#image-modules-how-a-scan-works)
+  - [Image-type validation](#image-type-validation)
+  - [Skin](#skin) · [Brain](#brain) · [Eye](#eye) · [Hair](#hair)
+  - [Risk modules: how a prediction works](#risk-modules-how-a-prediction-works)
+  - [Diabetes](#diabetes) · [Heart](#heart)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Getting started](#getting-started)
+- [API](#api)
+- [Training](#training)
+- [Deployment](#deployment)
+- [Limitations](#limitations)
+- [Datasets and acknowledgements](#datasets-and-acknowledgements)
+
 ## Models
 
-| Module   | Input                        | Model               | Classes | Test accuracy        | Test set     |
-|----------|------------------------------|---------------------|:-------:|----------------------|--------------|
-| Skin     | Dermatoscopic lesion image   | EfficientNet-B0     | 7       | 85.8%                | 1,002 images |
-| Brain    | MRI slice                    | EfficientNet-B0     | 4       | 98.9%                | 560 images   |
-| Eye      | Retinal fundus photograph    | EfficientNet-B0     | 4       | 91.9%                | 422 images   |
-| Hair     | Scalp photograph             | EfficientNet-B0     | 10      | 100.0%¹              | 960 images   |
-| Diabetes | 8 clinical measurements      | Logistic regression | 2       | 71.4% (ROC AUC 0.82) | 154 patients |
-| Heart    | 11 cardiac measurements      | Random forest       | 2       | 90.8% (ROC AUC 0.93) | 184 patients |
+| Module   | Input                      | Model               | Classes | Test accuracy        | Test set     |
+|----------|----------------------------|---------------------|:-------:|----------------------|--------------|
+| Skin     | Dermatoscopic lesion image | EfficientNet-B0     | 7       | 85.8%                | 1,002 images |
+| Brain    | MRI slice                  | EfficientNet-B0     | 4       | 98.9%                | 560 images   |
+| Eye      | Retinal fundus photograph  | EfficientNet-B0     | 4       | 91.9%                | 422 images   |
+| Hair     | Scalp photograph           | EfficientNet-B0     | 10      | 100.0%¹              | 960 images   |
+| Diabetes | 8 clinical measurements    | Logistic regression | 2       | 71.4% (ROC AUC 0.82) | 154 patients |
+| Heart    | 11 cardiac measurements    | Random forest       | 2       | 90.8% (ROC AUC 0.93) | 184 patients |
 
 ¹ Likely overstated; the source dataset contains near-duplicate images. See [Limitations](#limitations).
 
-Per-class precision, recall and confusion matrices are stored alongside each model in
-`models/*.metrics.json` and `models/*.schema.json`.
+Image models use an 80 / 10 / 10 train / validation / test split; tabular models use an 80 / 20 split.
+Per-class precision, recall and confusion matrices are stored in `models/*.metrics.json` and
+`models/*.schema.json`.
 
-## Key features
+---
 
-- **Input validation** — a zero-shot CLIP check confirms that an uploaded image matches the selected
-  module before inference, and suggests the correct module when it does not. Client-side checks flag
-  low resolution, poor exposure, low contrast and blur.
-- **Explainability** — Grad-CAM heatmaps for image models; per-feature contribution to the predicted
-  risk for tabular models.
-- **Robustness check** — each image is re-scored under flips, zoom, rotation and brightness changes to
-  show how stable the prediction is.
-- **Uncertainty reporting** — an entropy-based certainty score, with warnings for low-confidence and
-  close-call predictions.
-- **Module tools** — image adjustment, side-by-side comparison, an ABCDE checklist (skin), an MRI
-  viewer (brain), an Amsler grid test (eye), what-if simulation and clinical reference ranges
-  (diabetes, heart).
-- **Reporting** — downloadable HTML reports and per-session history.
-- **Accessibility** — optional voice guidance, keyboard shortcuts and reduced-motion support.
+## Application walkthrough
 
-Architecture, request flow and implementation details are covered in
-[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md).
+### Landing page and module selection
+
+The landing page introduces the project and shows live system status: how many models are loaded,
+the image-check state and server response time. A ticker across the top lists the test accuracy of
+every model. **Open the detector** leads to the module selection screen, where each card shows the
+module's input type, readiness and tested accuracy.
+
+![Module selection](docs/screenshots/overview/module-selection.png)
+
+### Image modules: how a scan works
+
+The skin, brain, eye and hair modules share one interface and one processing pipeline.
+
+1. **Upload** — drag and drop, click to browse, or paste from the clipboard.
+2. **Quality check** — the browser measures resolution, file size, brightness, contrast, sharpness
+   and aspect ratio before anything is sent.
+3. **Preview** — *What the model sees* shows the original image, the 224 × 224 resized version and
+   the ImageNet-normalised tensor passed to the network.
+4. **Inference** — a live log follows the request: image-type check with CLIP, decoding, resizing,
+   normalisation, the EfficientNet-B0 forward pass and the softmax over classes.
+5. **Result** — the top class with its confidence, a full probability ranking, an entropy-based
+   certainty score, a stability score (agreement across five augmented views), round-trip latency
+   and a reminder of the model's tested accuracy.
+
+Each module page also includes a **Toolkit** of five tools, a session history of recent results,
+a *How it works* section, the list of detectable conditions with per-class test recall, key facts,
+and a *Before you trust a result* section describing the model's known weaknesses. Results can be
+read aloud and downloaded as an HTML report.
+
+**Toolkit (image modules)**
+
+| Tool | Purpose |
+|------|---------|
+| Heatmap | Grad-CAM overlay showing which regions drove the prediction, with adjustable strength |
+| Stability | Re-scores mirrored, zoomed, rotated and brightened copies to test whether the answer holds |
+| Adjust image | Crop, rotate and correct lighting, then re-analyse |
+| Compare | Two results from the session side by side, e.g. the same lesion photographed weeks apart |
+| Module-specific | ABCDE check (skin), MRI viewer (brain), Amsler grid (eye), Pattern check (hair) |
+
+### Image-type validation
+
+Each classifier can only answer with its own classes, so an image of the wrong kind would still
+produce a confident but meaningless result. To prevent this, every upload is first scored by a
+zero-shot CLIP ViT-B/32 model against descriptions of all supported image types. In the example
+below, a brain MRI is uploaded to the skin module.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/image-check/1-mismatched-upload.png" alt="MRI uploaded to the skin module"></td>
+    <td width="50%"><img src="docs/screenshots/image-check/2-mismatched-analysis.png" alt="Analysis in progress"></td>
+  </tr>
+  <tr>
+    <td>A brain MRI is uploaded to the skin scanner. It passes the quality checks, since those only measure image properties.</td>
+    <td>The inference log shows the CLIP check running, expecting a skin lesion photo.</td>
+  </tr>
+</table>
+
+![Wrong image type warning](docs/screenshots/image-check/3-wrong-image-type-warning.png)
+
+The scan is stopped before classification. The app reports what the image most resembles
+(here, *Brain MRI scan* at 94.9%) and offers to **analyse it in the correct module**, choose another
+image, or override the check.
+
+---
+
+### Skin
+
+Classifies a dermatoscopic image of a single lesion into seven categories: actinic keratosis,
+basal cell carcinoma, benign keratosis, dermatofibroma, melanocytic nevus, melanoma and vascular
+lesion. Trained on 8,012 images from HAM10000.
+
+![Skin module](docs/screenshots/skin/upload.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/skin/analysing.png" alt="Skin scan in progress"></td>
+    <td width="50%"><img src="docs/screenshots/skin/result.png" alt="Skin result"></td>
+  </tr>
+  <tr>
+    <td>Scan in progress: quality check, preprocessing preview and live inference log.</td>
+    <td>Result: melanocytic nevus at 99.0% confidence, 5 / 5 stability, full class ranking.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/skin/gradcam-heatmap.png" alt="Skin Grad-CAM heatmap"></td>
+    <td><img src="docs/screenshots/skin/compare.png" alt="Skin compare tool"></td>
+  </tr>
+  <tr>
+    <td>Grad-CAM: the model's attention is centred on the lesion rather than the surrounding skin.</td>
+    <td>Compare: two scans of the same lesion from different times, with the change in confidence.</td>
+  </tr>
+</table>
+
+<details>
+<summary>How it works and detectable conditions</summary>
+
+![Skin how it works](docs/screenshots/skin/how-it-works.png)
+
+</details>
+
+### Brain
+
+Classifies a single MRI slice as glioma, meningioma, pituitary tumour or no tumour. Trained on
+4,480 images; 98.9% test accuracy.
+
+![Brain module](docs/screenshots/brain/upload.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/brain/analysing.png" alt="Brain scan in progress"></td>
+    <td width="50%"><img src="docs/screenshots/brain/result.png" alt="Brain result"></td>
+  </tr>
+  <tr>
+    <td>Scan in progress with the CLIP check confirming a brain MRI.</td>
+    <td>Result: meningioma at 100% confidence.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/brain/gradcam-heatmap.png" alt="Brain Grad-CAM heatmap"></td>
+    <td><img src="docs/screenshots/brain/compare.png" alt="Brain compare tool"></td>
+  </tr>
+  <tr>
+    <td>Grad-CAM: the highest activation falls on the tumour mass.</td>
+    <td>Compare: two different scans, with the change in top result highlighted.</td>
+  </tr>
+</table>
+
+<details>
+<summary>How it works, detectable conditions and key facts</summary>
+
+![Brain how it works](docs/screenshots/brain/how-it-works.png)
+
+</details>
+
+### Eye
+
+Screens a retinal fundus photograph for cataract, diabetic retinopathy and glaucoma, or classifies
+it as normal. Trained on 3,373 images; 91.9% test accuracy.
+
+![Eye module](docs/screenshots/eye/upload.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/eye/analysing.png" alt="Eye scan in progress"></td>
+    <td width="50%"><img src="docs/screenshots/eye/result.png" alt="Eye result"></td>
+  </tr>
+  <tr>
+    <td>Scan in progress with the CLIP check confirming a retinal fundus photo.</td>
+    <td>Result: diabetic retinopathy at 99.9% confidence.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/eye/gradcam-heatmap.png" alt="Eye Grad-CAM heatmap"></td>
+    <td><img src="docs/screenshots/eye/compare.png" alt="Eye compare tool"></td>
+  </tr>
+  <tr>
+    <td>Grad-CAM overlay for the diabetic retinopathy prediction.</td>
+    <td>Compare: a cataract scan against a diabetic retinopathy scan.</td>
+  </tr>
+</table>
+
+**Amsler grid test.** A standard home check for problems in central vision, such as macular
+degeneration. The user covers one eye, fixes on the centre dot and marks any squares that look
+wavy, blurred or missing. Results are saved per eye.
+
+![Amsler grid test](docs/screenshots/eye/amsler-grid.png)
+
+<details>
+<summary>How it works, detectable conditions and key facts</summary>
+
+![Eye how it works](docs/screenshots/eye/how-it-works.png)
+
+</details>
+
+### Hair
+
+Matches a scalp photograph against ten conditions: alopecia areata, contact dermatitis,
+folliculitis, head lice, lichen planus, male pattern baldness, psoriasis, seborrheic dermatitis,
+telogen effluvium and tinea capitis. Trained on 7,680 images.
+
+![Hair module](docs/screenshots/hair/upload.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/hair/analysing.png" alt="Hair scan in progress"></td>
+    <td width="50%"><img src="docs/screenshots/hair/result.png" alt="Hair result"></td>
+  </tr>
+  <tr>
+    <td>Inference log through to the forward pass and softmax over ten classes.</td>
+    <td>Result: male pattern baldness, with a note that the 100% test score is likely optimistic.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/hair/gradcam-heatmap.png" alt="Hair Grad-CAM heatmap"></td>
+    <td><img src="docs/screenshots/hair/pattern-check.png" alt="Hair pattern check"></td>
+  </tr>
+  <tr>
+    <td>Grad-CAM: attention concentrates on the thinning crown.</td>
+    <td>Pattern check: a symptom questionnaire ranks the ten conditions independently of the image model.</td>
+  </tr>
+</table>
+
+<details>
+<summary>How it works and detectable conditions</summary>
+
+![Hair how it works](docs/screenshots/hair/how-it-works.png)
+
+![Hair detectable conditions](docs/screenshots/hair/detectable-conditions.png)
+
+</details>
+
+---
+
+### Risk modules: how a prediction works
+
+The diabetes and heart modules take a form of clinical readings instead of an image. Each field
+shows the range seen in training, and *Lower-risk* / *Higher-risk* sample buttons fill the form with
+example values. On submission the server validates types and ranges, imputes missing values, scales
+numeric fields, one-hot encodes categorical fields and returns the probability of each outcome.
+For each dataset, three algorithms were compared during training and the best one was kept.
+
+**Toolkit (risk modules)**
+
+| Tool | Purpose |
+|------|---------|
+| What-if | Sliders for the most influential readings, showing how the risk changes without editing the form |
+| Why this result | Per-reading contribution: each value is swapped for the dataset median and the change in risk is measured |
+| Calculators | Unit conversions and common clinical formulas |
+| Your ranges | Places readings on clinical reference ranges (ADA, WHO, AHA, NCEP) |
+| Compare | Two results from the session side by side |
+
+### Diabetes
+
+Estimates diabetes risk from eight readings: pregnancies, glucose, blood pressure, skin thickness,
+insulin, BMI, diabetes pedigree function and age. Logistic regression trained on 614 records.
+
+![Diabetes module](docs/screenshots/diabetes/upload.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/diabetes/analysing.png" alt="Diabetes prediction in progress"></td>
+    <td width="50%"><img src="docs/screenshots/diabetes/result.png" alt="Diabetes result"></td>
+  </tr>
+  <tr>
+    <td>Inference log: validation, median imputation, scaling and <code>predict_proba</code>.</td>
+    <td>Result: estimated outcome and probability for each class.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/diabetes/what-if.png" alt="Diabetes what-if simulator"></td>
+    <td><img src="docs/screenshots/diabetes/reference-ranges.png" alt="Diabetes reference ranges"></td>
+  </tr>
+  <tr>
+    <td>What-if simulator for glucose, BMI, age, blood pressure and insulin.</td>
+    <td>Readings placed on clinical ranges for glucose, BMI and blood pressure.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/diabetes/why-this-result.png" alt="Diabetes why this result"></td>
+    <td><img src="docs/screenshots/diabetes/compare.png" alt="Diabetes compare tool"></td>
+  </tr>
+  <tr>
+    <td>Why this result: contribution of each reading to the predicted risk.</td>
+    <td>Compare: two predictions from the same session.</td>
+  </tr>
+</table>
+
+<details>
+<summary>How it works and input fields</summary>
+
+![Diabetes how it works](docs/screenshots/diabetes/how-it-works.png)
+
+</details>
+
+### Heart
+
+Estimates heart disease risk from eleven readings: age, sex, chest pain type, resting blood
+pressure, cholesterol, fasting blood sugar, resting ECG, maximum heart rate, exercise angina,
+oldpeak (ST depression) and ST slope. Random forest trained on 734 records.
+
+![Heart module](docs/screenshots/heart/upload.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/heart/analysing.png" alt="Heart prediction in progress"></td>
+    <td width="50%"><img src="docs/screenshots/heart/result.png" alt="Heart result"></td>
+  </tr>
+  <tr>
+    <td>Inference log: validation, imputation, scaling of 6 numeric and encoding of 5 categorical fields.</td>
+    <td>Result: heart disease at 64.0% probability, flagged with low model certainty.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/heart/what-if.png" alt="Heart what-if simulator"></td>
+    <td><img src="docs/screenshots/heart/reference-ranges.png" alt="Heart reference ranges"></td>
+  </tr>
+  <tr>
+    <td>What-if simulator for cholesterol, blood pressure, maximum heart rate, oldpeak and age.</td>
+    <td>Clinical ranges for blood pressure, cholesterol and ST depression, plus an age-predicted maximum heart rate check.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/heart/why-this-result.png" alt="Heart why this result"></td>
+    <td><img src="docs/screenshots/heart/compare.png" alt="Heart compare tool"></td>
+  </tr>
+  <tr>
+    <td>Why this result: contribution of each reading to the predicted risk.</td>
+    <td>Compare and recent results for the session.</td>
+  </tr>
+</table>
+
+<details>
+<summary>How it works and input fields</summary>
+
+![Heart how it works](docs/screenshots/heart/how-it-works.png)
+
+</details>
+
+---
 
 ## Tech stack
 
@@ -73,11 +391,14 @@ frontend/
   index.html          Landing page
   app.html            Detector interface
   content.js          UI copy and narration text
-  tools.js            Per-module tools
+  tools.js            Per-module toolkit
   *.js                Voice, sound, motion and landing-page scripts
   assets/             Fonts, images and video
 models/               Trained weights (*.pt, *.joblib), metrics and input schemas
 training/             Data preparation and training scripts
+docs/
+  DOCUMENTATION.md    Technical documentation
+  screenshots/        Images used in this README
 modules.json          Module registry used by the frontend and API
 Dockerfile            Production container
 ```
@@ -120,13 +441,13 @@ The container requires roughly 2 GB of memory.
 
 Interactive OpenAPI documentation is served at `/docs`.
 
-| Method | Endpoint                         | Description                                                               |
-|--------|----------------------------------|---------------------------------------------------------------------------|
-| GET    | `/api/modules`                   | Available modules, readiness, input fields and test metrics               |
-| GET    | `/api/status`                    | Service health, model readiness and uptime                                |
-| POST   | `/api/predict/image/{module_id}` | Image classification (multipart field `file`); `?force=true` skips the image-type check |
-| POST   | `/api/predict/tabular/{module_id}` | Risk prediction from a JSON object of field values                      |
-| POST   | `/api/explain/tabular/{module_id}` | Per-feature contribution to the predicted risk                          |
+| Method | Endpoint                           | Description                                                                             |
+|--------|------------------------------------|-----------------------------------------------------------------------------------------|
+| GET    | `/api/modules`                     | Available modules, readiness, input fields and test metrics                             |
+| GET    | `/api/status`                      | Service health, model readiness and uptime                                              |
+| POST   | `/api/predict/image/{module_id}`   | Image classification (multipart field `file`); `?force=true` skips the image-type check |
+| POST   | `/api/predict/tabular/{module_id}` | Risk prediction from a JSON object of field values                                      |
+| POST   | `/api/explain/tabular/{module_id}` | Per-feature contribution to the predicted risk                                          |
 
 Image predictions return the label, class probabilities, a Grad-CAM map, stability results and the
 image-type check outcome.
@@ -182,6 +503,7 @@ sufficient, though the Space sleeps when idle and takes about a minute to wake.
   should not be taken as representative.
 - The diabetes dataset covers only adult women of Pima heritage, and zero values denote missing
   measurements.
+- The brain model sees a single 2D slice, not a full MRI volume.
 - Each classifier can only predict its own classes. The CLIP check rejects most mismatched inputs
   but is not infallible.
 
