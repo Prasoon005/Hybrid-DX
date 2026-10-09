@@ -9,226 +9,196 @@ pinned: false
 short_description: Six medical AI models (skin, brain, eye, hair, diabetes, heart)
 ---
 
-# Hybrid Disease Detector (Hybrid DX)
+# Hybrid DX — Hybrid Disease Detector
 
-Six trained models behind one API and one website:
+A web application that serves six machine-learning models for medical screening through a single
+FastAPI backend: four image classifiers (skin, brain MRI, retina, scalp) and two risk models built on
+routine check-up readings (diabetes, heart disease).
 
-| Module | Input | Model | Test accuracy |
-|---|---|---|---|
-| Skin | Dermatoscope photo of a lesion | EfficientNet-B0 (7 classes) | 85.8% |
-| Brain | One MRI slice | EfficientNet-B0 (4 classes) | 98.9% |
-| Eye | Retinal fundus photo | EfficientNet-B0 (4 classes) | 91.9% |
-| Hair | Scalp photo | EfficientNet-B0 (10 classes) | 100%* |
-| Diabetes | 8 check-up readings | Logistic regression | 71.4% |
-| Heart | 11 cardiac readings | Random forest | 90.8% |
+> **Disclaimer:** Hybrid DX is an academic research project and is not a medical device.
+> Its predictions are not a diagnosis and must not be used for clinical decisions.
 
-\* Almost certainly optimistic: the hair dataset contains near-duplicate images (see Limits).
+## Models
 
-> **Not a medical device.** This is a student research project. Results can be wrong.
-> See a doctor for any health concern.
+| Module   | Input                        | Model               | Classes | Test accuracy        | Test set     |
+|----------|------------------------------|---------------------|:-------:|----------------------|--------------|
+| Skin     | Dermatoscopic lesion image   | EfficientNet-B0     | 7       | 85.8%                | 1,002 images |
+| Brain    | MRI slice                    | EfficientNet-B0     | 4       | 98.9%                | 560 images   |
+| Eye      | Retinal fundus photograph    | EfficientNet-B0     | 4       | 91.9%                | 422 images   |
+| Hair     | Scalp photograph             | EfficientNet-B0     | 10      | 100.0%¹              | 960 images   |
+| Diabetes | 8 clinical measurements      | Logistic regression | 2       | 71.4% (ROC AUC 0.82) | 154 patients |
+| Heart    | 11 cardiac measurements      | Random forest       | 2       | 90.8% (ROC AUC 0.93) | 184 patients |
 
-Full technical documentation (architecture, how a scan runs, API, models, Toolkit, deployment):
-[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md)
+¹ Likely overstated; the source dataset contains near-duplicate images. See [Limitations](#limitations).
 
----
+Per-class precision, recall and confusion matrices are stored alongside each model in
+`models/*.metrics.json` and `models/*.schema.json`.
 
-## Features
+## Key features
 
-**Every image scan**
-- **Image type check** - CLIP (zero-shot) confirms the photo matches the module first.
-  An eye photo sent to the skin scanner is rejected with a warning, a spoken message and a
-  button that moves the image to the right module.
-- **Image quality check** in the browser - resolution, brightness, contrast, sharpness, aspect ratio.
-- **Pipeline preview** - the original, the 224 x 224 resized and the normalised image the network sees.
-- **Live inference log**, scan animation and scan music, real round-trip timing.
-- **Grad-CAM heatmap** - where the model looked.
-- **Stability test** - the server re-scores mirrored, zoomed, rotated and brightened copies.
-- **Certainty meter** (1 - normalised entropy), close-call and low-confidence warnings.
-- **Downloadable report** (HTML, print to PDF) and session history.
+- **Input validation** — a zero-shot CLIP check confirms that an uploaded image matches the selected
+  module before inference, and suggests the correct module when it does not. Client-side checks flag
+  low resolution, poor exposure, low contrast and blur.
+- **Explainability** — Grad-CAM heatmaps for image models; per-feature contribution to the predicted
+  risk for tabular models.
+- **Robustness check** — each image is re-scored under flips, zoom, rotation and brightness changes to
+  show how stable the prediction is.
+- **Uncertainty reporting** — an entropy-based certainty score, with warnings for low-confidence and
+  close-call predictions.
+- **Module tools** — image adjustment, side-by-side comparison, an ABCDE checklist (skin), an MRI
+  viewer (brain), an Amsler grid test (eye), what-if simulation and clinical reference ranges
+  (diabetes, heart).
+- **Reporting** — downloadable HTML reports and per-session history.
+- **Accessibility** — optional voice guidance, keyboard shortcuts and reduced-motion support.
 
-**Toolkit (5 tools per module)**
-- Image modules: Heatmap, Stability, Adjust image (crop / rotate / light), Compare, plus
-  ABCDE check (skin), MRI viewer (brain), Amsler grid test (eye), Pattern check (hair).
-- Risk modules: What-if simulator, Why this result (per-reading impact), Calculators,
-  Your ranges (clinical reference ranges), Compare.
+Architecture, request flow and implementation details are covered in
+[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md).
 
-**Experience**
-- Voice guide (asks first, male voice, greets once per visit), result narration, mute any time.
-- Landing page with auto-playing chapters, live model card, HUD ticker, scanner reticle,
-  particle network, scroll / swipe / keyboard navigation.
-- Keyboard shortcuts on the detector (press `?`), live server status, toasts, reduced-motion support.
+## Tech stack
 
----
+- **Backend:** Python 3.13, FastAPI, Uvicorn
+- **ML:** PyTorch / torchvision (EfficientNet-B0), scikit-learn, Hugging Face Transformers (CLIP)
+- **Frontend:** HTML, CSS and vanilla JavaScript
+- **Deployment:** Docker, Hugging Face Spaces
 
 ## Project structure
 
 ```
 backend/
-  main.py            FastAPI app: API routes + serves the frontend
-  inference.py       model loading, predictions, Grad-CAM, stability, explanations
-  gate.py            CLIP image-type check
-  requirements.txt   pinned Python dependencies
+  main.py             FastAPI application: API routes and static file serving
+  inference.py        Model loading, prediction, Grad-CAM, stability and explanations
+  gate.py             CLIP-based image-type validation
+  requirements.txt    Pinned Python dependencies
 frontend/
-  index.html         landing page (generated by adapt_landing.py from the Stratum template)
-  app.html           the detector
-  content.js         all page copy and narration (edit text here)
-  tools.js           the Toolkit
-  voice.js sound.js  voice guide and synthesised sounds
-  motion.js fx.js    animations and effects
-  landing.js         landing page behaviour
-  assets/            fonts, background image and videos
-  adapt_landing.py   rebuilds index.html from stratum/index.html
-models/              trained models (*.pt, *.joblib) + metrics and schemas
-training/            training scripts
-modules.json         the list of modules shown in the app
-Dockerfile           container used for deployment
+  index.html          Landing page
+  app.html            Detector interface
+  content.js          UI copy and narration text
+  tools.js            Per-module tools
+  *.js                Voice, sound, motion and landing-page scripts
+  assets/             Fonts, images and video
+models/               Trained weights (*.pt, *.joblib), metrics and input schemas
+training/             Data preparation and training scripts
+modules.json          Module registry used by the frontend and API
+Dockerfile            Production container
 ```
 
----
+## Getting started
 
-## 1. Run it locally
+### Prerequisites
 
-Needs Python 3.13 (3.11+ works).
+- Python 3.11 or later (developed on 3.13)
+- Git LFS, to fetch the model weights and media assets
 
-```powershell
+### Run locally
+
+```bash
+git clone https://github.com/Prasoon005/Hybrid-DX.git
+cd Hybrid-DX
+git lfs pull
+
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1          # macOS/Linux: source .venv/bin/activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r backend/requirements.txt
+
 uvicorn backend.main:app --port 8000
 ```
 
-Open <http://localhost:8000>. The first start downloads the CLIP model (about 600 MB) once.
+The application is available at <http://localhost:8000>. On first start the CLIP model
+(~600 MB) is downloaded and cached.
 
-If PowerShell blocks the activate script, run
-`Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` first.
+### Run with Docker
 
----
-
-## 2. Train the models (only if you want to retrain)
-
-The trained files are already in `models/`.
-
-### Tabular models (on your laptop, about a minute)
-
-Download from Kaggle: "Pima Indians Diabetes Database" (`diabetes.csv`) and
-"Heart Failure Prediction Dataset" (`heart.csv`), then:
-
-```powershell
-python training/train_tabular.py --csv diabetes.csv --target Outcome --name diabetes --labels "No diabetes,Diabetes"
-python training/train_tabular.py --csv heart.csv --target HeartDisease --name heart --labels "No heart disease,Heart disease"
+```bash
+docker build -t hybrid-dx .
+docker run -p 7860:7860 hybrid-dx
 ```
 
-Train on the same scikit-learn version as `backend/requirements.txt`, or the server cannot load them.
+The image uses CPU-only PyTorch and bundles the CLIP weights, so no downloads occur at runtime.
+The container requires roughly 2 GB of memory.
 
-### Image models (Kaggle notebook, free GPU)
+## API
 
-Create a notebook, add the dataset with **Add Input**, set **Accelerator** to a GPU, upload
-`training/prep_ham10000.py` and `training/train_image.py`, then run:
+Interactive OpenAPI documentation is served at `/docs`.
 
-| Module | Kaggle dataset | Command |
-|---|---|---|
-| skin | Skin Cancer MNIST: HAM10000 (kmader) | `!python prep_ham10000.py --src <dataset path> --out /kaggle/working/skin` then `!python train_image.py --data /kaggle/working/skin --name skin --epochs 10 --out /kaggle/working` |
-| brain | Brain Tumor MRI Dataset (masoudnickparvar) | `!python train_image.py --data <dataset path>/Training --name brain --out /kaggle/working` |
-| eye | Eye Diseases Classification (gunavenkatdoddi) | `!python train_image.py --data <dataset path>/dataset --name eye --out /kaggle/working` |
-| hair | Hair Diseases (sundarannamalai) | `!python train_image.py --data "<dataset path>/Hair Diseases - Final/train" --name hair --out /kaggle/working` |
+| Method | Endpoint                         | Description                                                               |
+|--------|----------------------------------|---------------------------------------------------------------------------|
+| GET    | `/api/modules`                   | Available modules, readiness, input fields and test metrics               |
+| GET    | `/api/status`                    | Service health, model readiness and uptime                                |
+| POST   | `/api/predict/image/{module_id}` | Image classification (multipart field `file`); `?force=true` skips the image-type check |
+| POST   | `/api/predict/tabular/{module_id}` | Risk prediction from a JSON object of field values                      |
+| POST   | `/api/explain/tabular/{module_id}` | Per-feature contribution to the predicted risk                          |
 
-`--data` must be the folder whose sub-folders are the class names. Download `<name>.pt` and
-`<name>.metrics.json` into `models/` straight away (reloading the notebook wipes `/kaggle/working`),
-then restart the server.
+Image predictions return the label, class probabilities, a Grad-CAM map, stability results and the
+image-type check outcome.
 
----
+## Training
 
-## 3. API
+Trained models are included in `models/`. Retraining is only required to reproduce or extend the results.
 
-Interactive docs at `/docs`.
+### Tabular models
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/modules` | Modules, readiness, form fields, test metrics |
-| GET | `/api/status` | Live health: models ready, image check state, uptime |
-| POST | `/api/predict/image/{id}` | Multipart field `file`. Returns label, probabilities, Grad-CAM map, stability and image check. `?force=true` skips the image type check |
-| POST | `/api/predict/tabular/{id}` | JSON of field values. Returns label and probabilities |
-| POST | `/api/explain/tabular/{id}` | Per-reading impact on the risk |
-
----
-
-## 4. Put it on GitHub
-
-Install **Git for Windows** (<https://git-scm.com/download/win>, it includes Git LFS), then in the
-project folder:
-
-```powershell
-git init
-git lfs install
-git add .
-git status                 # check: no .venv, no *.csv, no stratum-prompt.md
-git lfs ls-files           # check: models, videos, images and fonts are listed
-git commit -m "Hybrid Disease Detector"
-git branch -M main
-git remote add origin https://github.com/<your-username>/hybrid-disease-detector.git
-git push -u origin main
+```bash
+python training/train_tabular.py --csv diabetes.csv --target Outcome --name diabetes \
+    --labels "No diabetes,Diabetes"
+python training/train_tabular.py --csv heart.csv --target HeartDisease --name heart \
+    --labels "No heart disease,Heart disease"
 ```
 
-Create the empty repository on GitHub first (no README, no .gitignore, so the histories don't clash).
+Models must be trained with the scikit-learn version pinned in `backend/requirements.txt`;
+serialized estimators are not portable across versions.
 
-What is deliberately **not** pushed (see `.gitignore`): the virtual environment, datasets (`*.csv`),
-any `.env`, keys, tokens or `kaggle.json`, the private Stratum prompt and raw Stratum downloads.
+### Image models
 
----
+The image models were fine-tuned from ImageNet-pretrained EfficientNet-B0 on a GPU (Kaggle notebooks).
+`--data` points to a directory whose sub-directories are the class names.
 
-## 5. Deploy (Hugging Face Spaces, free)
+```bash
+# Skin (HAM10000 must first be arranged into class folders)
+python training/prep_ham10000.py --src <ham10000_dir> --out data/skin
+python training/train_image.py --data data/skin --name skin --epochs 10 --out models
 
-The app needs about 2 GB of RAM (PyTorch, four image models and CLIP), which rules out most free
-web hosts. Hugging Face Spaces gives a free CPU machine with 16 GB and builds the `Dockerfile` here.
+# Brain, eye, hair
+python training/train_image.py --data <brain_dir>/Training --name brain --out models
+python training/train_image.py --data <eye_dir>/dataset    --name eye   --out models
+python training/train_image.py --data "<hair_dir>/Hair Diseases - Final/train" --name hair --out models
+```
 
-1. Create an account at <https://huggingface.co>.
-2. **New Space** -> name `hybrid-disease-detector` -> SDK **Docker** -> **Blank** -> hardware
-   **CPU basic (free)** -> Create.
-3. **Settings -> Access Tokens** -> create a token with **Write** access. Treat it like a password:
-   never put it in a file in this project.
-4. Push the same repository to the Space:
+Each run writes `<name>.pt` and `<name>.metrics.json`.
 
-   ```powershell
-   git remote add space https://huggingface.co/spaces/<your-hf-username>/hybrid-disease-detector
-   git push --force space main
-   ```
+## Deployment
 
-   When Git asks for a password, paste the token. `--force` is needed once, to replace the
-   starter files the Space was created with.
-5. The Space builds the container (about 10 minutes the first time). The site is then live at
-   `https://<your-hf-username>-hybrid-disease-detector.hf.space`.
+The repository is configured as a Docker-based [Hugging Face Space](https://huggingface.co/docs/hub/spaces-sdks-docker);
+the YAML front matter at the top of this file holds the Space configuration. Pushing the repository to
+a Space builds the `Dockerfile` and serves the application on port 7860. The free CPU tier is
+sufficient, though the Space sleeps when idle and takes about a minute to wake.
 
-To update later: commit, then `git push origin main` and `git push space main`.
+## Limitations
 
-Free Spaces sleep after a period without visitors; the first visit after that takes a minute to wake.
+- The skin and eye models were trained on dermatoscopic and fundus images respectively; ordinary
+  smartphone photographs are out of distribution and produce unreliable results.
+- HAM10000 includes multiple images of the same lesion, so a random split slightly inflates the
+  skin test accuracy.
+- The hair dataset appears to contain near-duplicate images across splits; its 100% test accuracy
+  should not be taken as representative.
+- The diabetes dataset covers only adult women of Pima heritage, and zero values denote missing
+  measurements.
+- Each classifier can only predict its own classes. The CLIP check rejects most mismatched inputs
+  but is not infallible.
 
-**Run the container yourself:** `docker build -t hybrid-dx .` then `docker run -p 7860:7860 hybrid-dx`
-and open <http://localhost:7860>.
+## Datasets and acknowledgements
 
----
+| Module   | Dataset |
+|----------|---------|
+| Skin     | HAM10000 — Tschandl, Rosendahl & Kittler (2018) |
+| Brain    | Brain Tumor MRI Dataset — M. Nickparvar |
+| Eye      | Eye Diseases Classification — G. V. Doddi |
+| Hair     | Hair Diseases — S. Annamalai |
+| Diabetes | Pima Indians Diabetes Database — NIDDK |
+| Heart    | Heart Failure Prediction Dataset — fedesoriano |
 
-## 6. Landing page (optional rebuild)
+All datasets are available on Kaggle and are not redistributed in this repository.
+Pretrained weights: EfficientNet-B0 (torchvision) and CLIP ViT-B/32 (OpenAI).
 
-`frontend/index.html` is already generated. To rebuild it from a fresh Stratum export, put the
-template at `stratum/index.html`, then run `python frontend/adapt_landing.py stratum/index.html`.
-`frontend/assets/` already holds the fonts, background and videos.
+## Author
 
----
-
-## Limits to state in your report
-
-- Not a medical device; predictions are for demonstration only.
-- The skin model is trained on dermatoscope images and the eye model on fundus images, so
-  ordinary phone photos give unreliable results.
-- HAM10000 has several images of some lesions; a random split slightly inflates the skin test accuracy.
-- The hair dataset appears to contain near-copies of the same photos, so its 100% test accuracy is optimistic.
-- The diabetes data covers only adult women of Pima heritage; zeros stand for missing values.
-- Each classifier can only answer with its own classes. The CLIP image type check catches wrong
-  kinds of image, but it is not perfect.
-
-## Datasets and credits
-
-HAM10000 (Tschandl et al.), Brain Tumor MRI Dataset (M. Nickparvar), Eye Diseases Classification
-(G. V. Doddi), Hair Diseases (S. Annamalai), Pima Indians Diabetes Database (NIDDK),
-Heart Failure Prediction Dataset (fedesoriano), CLIP (OpenAI), EfficientNet-B0 (torchvision).
-Datasets are not included in this repository; download them from Kaggle.
+**Prasoon Katiyar** — [@Prasoon005](https://github.com/Prasoon005)
