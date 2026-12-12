@@ -1,6 +1,6 @@
 import pytest
 
-from backend.risk import risk_of
+from backend.risk import REQUIRED, level_of, risk_of
 
 
 def res(**probs):
@@ -43,3 +43,20 @@ def test_hair_has_no_score():
 
 def test_unknown_module_has_no_score():
     assert risk_of("teeth", res(Cavity=0.9)) is None
+
+
+@pytest.mark.parametrize("p, level", [(0.0, "low"), (.2999, "low"), (.30, "moderate"), (.60, "moderate"),
+                                      (.6001, "high"), (1.0, "high"), (None, None)])
+def test_level_boundaries(p, level):
+    assert level_of(p) == level
+
+
+def test_required_labels_exist_in_the_real_models():
+    """A renamed class would silently read as 0% or 100% risk."""
+    import json
+    from pathlib import Path
+    models = Path(__file__).resolve().parent.parent / "models"
+    for module, labels in REQUIRED.items():
+        for name, key in ((f"{module}.metrics.json", "classes"), (f"{module}.schema.json", "labels")):
+            if (models / name).exists():
+                assert set(labels) <= set(json.loads((models / name).read_text())[key])

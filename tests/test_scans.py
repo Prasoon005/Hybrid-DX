@@ -130,3 +130,13 @@ def test_session_must_belong_to_user(client, make_user, token_for, db_session):
     r = tab(client, token_for(a), session_id=s.id)
     assert r.status_code == 200
     assert db_session.get(Scan, r.json()["scan_id"]).session_id == s.id
+
+
+def test_saved_times_say_they_are_utc(client, db_session, make_user, token_for):
+    """Without the offset a browser in India shows every time 5:30 hours off."""
+    from datetime import datetime, timedelta
+    u = make_user("patient")
+    db_session.add(Scan(patient_id=u.id, module="heart", input_kind="tabular", result={}))
+    db_session.commit()
+    when = client.get("/api/scans", headers=token_for(u)).json()[0]["created_at"]
+    assert datetime.fromisoformat(when).utcoffset() == timedelta(0)

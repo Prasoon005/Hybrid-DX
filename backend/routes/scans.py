@@ -8,17 +8,14 @@ from .. import config
 from ..auth import current_user
 from ..db import get_db
 from ..models_db import Scan, User
-from ..scans import can_view, scan_to_dict
+from ..scans import can_view, require_view, scan_to_dict
 
 router = APIRouter(prefix="/api/scans", tags=["scans"])
 
 
 def _get(db: Session, user: User, scan_id: int) -> Scan:
     scan = db.get(Scan, scan_id)
-    if scan is None or (user.role == "patient" and scan.patient_id != user.id):
-        raise HTTPException(404, "Scan not found.")
-    if not can_view(db, user, scan.patient_id):
-        raise HTTPException(403, "You do not have access to this patient.")
+    require_view(db, user, scan, "Scan")
     return scan
 
 

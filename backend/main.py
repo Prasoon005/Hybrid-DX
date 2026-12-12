@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -22,6 +23,7 @@ from .auth import optional_user
 from .db import get_db
 from .models_db import CheckSession, User
 from .routes import auth as auth_routes
+from .routes import checks as check_routes
 from .routes import scans as scan_routes
 from .scans import log_event, save_scan
 from .security import SecurityHeaders, check_image, check_values
@@ -45,8 +47,10 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Hybrid Disease Detector", lifespan=lifespan)
+app.state.registry = registry
 app.include_router(auth_routes.router)
 app.include_router(scan_routes.router)
+app.include_router(check_routes.router)
 app.add_middleware(SecurityHeaders)
 # Same-origin by default. Other sites may call the API only if listed here.
 _origins = [o.strip() for o in os.environ.get("HDX_CORS_ORIGINS", "").split(",") if o.strip()]
@@ -61,6 +65,14 @@ async def hide_errors(request: Request, exc: Exception):
     """Never show stack traces or file paths to the browser."""
     log.exception("Unhandled error on %s", request.url.path)
     return JSONResponse({"detail": "Something went wrong."}, status_code=500)
+
+
+@app.exception_handler(RequestValidationError)
+async def bad_request(request: Request, exc: RequestValidationError):
+    """Say which field is wrong without repeating what was sent: it may be a
+    password, or a value such as NaN that cannot be written as JSON."""
+    return JSONResponse({"detail": [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]}
+                                    for e in exc.errors()]}, status_code=422)
 
 
 def run(fn, *args, db=None, user=None, module=None):

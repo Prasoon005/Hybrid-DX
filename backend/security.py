@@ -23,6 +23,7 @@ HEADERS = {
 MAX_JSON_BYTES = 16 * 1024
 MAX_UPLOAD_BYTES = 11 * 1024 * 1024   # 10 MB image + form overhead
 MAX_VALUES = 40
+MAX_READING = 1e9
 IMAGE_FORMATS = ("JPEG", "PNG", "WEBP")   # never EPS/PSD/TIFF and other rarely-used decoders
 
 
@@ -92,7 +93,8 @@ def check_values(values: dict) -> None:
     """Readings must be a small flat dict of plain numbers or strings."""
     if len(values) > MAX_VALUES or not all(
             isinstance(k, str) and len(k) <= 64 and
-            (v is None or isinstance(v, (int, float, bool)) or (isinstance(v, str) and len(v) <= 64))
+            (v is None or (isinstance(v, (int, float)) and abs(v) <= MAX_READING)   # False for NaN
+             or (isinstance(v, str) and len(v) <= 64))
             for k, v in values.items()):
         raise HTTPException(422, "Readings are not in the expected format.")
 

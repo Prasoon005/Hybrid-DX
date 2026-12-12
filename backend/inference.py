@@ -1,6 +1,7 @@
 """Loads trained models from models/ on first use and runs predictions."""
 import io
 import json
+import math
 import threading
 from pathlib import Path
 
@@ -233,7 +234,9 @@ class Registry:
             if f["kind"] == "numeric":
                 try:
                     row[f["name"]] = float(v)
-                except (TypeError, ValueError):
+                    if not math.isfinite(row[f["name"]]):       # "nan" and "inf" are valid floats
+                        raise ValueError
+                except (TypeError, ValueError, OverflowError):
                     raise BadInput(f"'{f['name']}' must be a number.")
             else:
                 if str(v) not in f["options"]:

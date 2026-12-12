@@ -247,3 +247,34 @@ def test_image_model_runs_off_the_event_loop(client, monkeypatch):
     r = client.post("/api/predict/image/skin", files={"file": ("a.png", png(), "image/png")})
     assert r.status_code == 200
     assert seen["on_loop"] is False
+
+
+GOOD = {"Pregnancies": 1, "Glucose": 120, "BloodPressure": 70, "SkinThickness": 20, "Insulin": 80, "BMI": 25,
+        "DiabetesPedigreeFunction": .4, "Age": 30}
+
+
+@pytest.mark.parametrize("bad", ["NaN", "Infinity", "-Infinity", "1" + "0" * 400])
+@pytest.mark.parametrize("path", ["predict", "explain"])
+def test_readings_must_be_real_numbers(client, bad, path):
+    """A saved NaN cannot be sent back as JSON, which would break the patient's whole history."""
+    import json
+    body = json.dumps({**GOOD, "Glucose": "@"}).replace('"@"', bad)
+    r = client.post(f"/api/{path}/tabular/diabetes", content=body, headers={"Content-Type": "application/json"})
+    assert r.status_code == 422, r.text
+
+
+def test_validation_errors_do_not_echo_what_was_sent(client):
+    r = client.post("/api/auth/register", json={"email": "a@b.test", "password": "short7!", "name": "A"})
+    assert r.status_code == 422
+    assert "short7!" not in r.text
+    assert r.json()["detail"][0]["loc"][-1] == "password" and r.json()["detail"][0]["msg"]
+
+
+@pytest.mark.parametrize("bad", ["nan", "inf", "-Infinity"])
+def test_text_that_reads_as_nan_is_refused(bad):
+    """float("nan") works in Python, so the model's own input check must refuse it."""
+    from backend.inference import BadInput, Registry
+    schema = {"features": [{"name": "Glucose", "kind": "numeric"}]}
+    assert Registry._row(schema, {"Glucose": "120"}) == {"Glucose": 120.0}
+    with pytest.raises(BadInput):
+        Registry._row(schema, {"Glucose": bad})

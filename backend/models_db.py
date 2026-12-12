@@ -11,6 +11,11 @@ def now():
     return datetime.now(UTC)
 
 
+def iso(when: datetime) -> str:
+    """SQLite forgets the time zone; every stored time is UTC, so say so."""
+    return (when if when.tzinfo else when.replace(tzinfo=UTC)).isoformat()
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
