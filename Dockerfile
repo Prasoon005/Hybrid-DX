@@ -25,7 +25,12 @@ m='openai/clip-vit-base-patch32'; CLIPModel.from_pretrained(m); CLIPProcessor.fr
 # Spaces runs containers as user 1000.
 RUN useradd -m -u 1000 user
 COPY --chown=user . /app
+# Accounts and saved scans live in /app/data (SQLite + uploads). On Spaces this
+# folder resets when the Space restarts; mount a volume there to keep it.
+RUN mkdir -p /app/data/uploads && chown -R user /app/data
+ENV HDX_DATA_DIR=/app/data
 USER user
 
 EXPOSE 7860
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "7860"]
+# Behind the Spaces proxy: read the visitor IP from X-Forwarded-For so login limits are per visitor.
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "7860", "--proxy-headers", "--forwarded-allow-ips", "*"]

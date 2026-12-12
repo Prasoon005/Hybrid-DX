@@ -29,13 +29,6 @@ data/
 datasets/
 *.zip
 
-# ---- Private / third-party design material ----
-# The Stratum prompt contains account-specific asset links; the generated
-# landing page (frontend/index.html) and its assets are committed instead.
-frontend/stratum-prompt.md
-stratum/src/
-stratum/assets/
-
 # ---- Caches, logs, editor and OS files ----
 .cache/
 *.log
@@ -44,3 +37,6 @@ stratum/assets/
 .DS_Store
 Thumbs.db
 desktop.ini
+.superpowers/
+
+# ---- Old frontend kept only while porting ----

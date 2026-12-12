@@ -8,9 +8,13 @@ venv
 .env
 .env.*
 kaggle.json
-stratum
 training
-frontend/stratum-prompt.md
 Dockerfile
 .dockerignore
 docs/screenshots
+data
+tests
+.superpowers
+.impeccable
+.claude
+.pytest_cache

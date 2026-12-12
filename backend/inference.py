@@ -123,7 +123,7 @@ class Registry:
         import torch
         from PIL import Image
         try:
-            img = Image.open(io.BytesIO(data)).convert("RGB")
+            img = Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP")).convert("RGB")
         except Exception:
             raise BadInput("That file is not a readable image. Upload a JPG or PNG.")
 

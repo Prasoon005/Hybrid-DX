@@ -1,0 +1,5 @@
+# Everything needed to run the app plus the test suite:  pip install -r requirements-dev.txt
+-r backend/requirements.txt
+pytest==9.2.0
+httpx==0.29.0
+pip-audit==2.10.1

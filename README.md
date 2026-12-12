@@ -60,6 +60,8 @@ Per-class precision, recall and confusion matrices are stored in `models/*.metri
 
 ## Application walkthrough
 
+> The screenshots below show the previous design. They will be replaced once the redesign is finished.
+
 ### Landing page and module selection
 
 The landing page introduces the project and shows live system status: how many models are loaded,
@@ -374,26 +376,36 @@ oldpeak (ST depression) and ST slope. Random forest trained on 734 records.
 
 ## Tech stack
 
-- **Backend:** Python 3.13, FastAPI, Uvicorn
+- **Backend:** Python 3.13, FastAPI, Uvicorn, SQLAlchemy (SQLite), PyJWT, bcrypt
 - **ML:** PyTorch / torchvision (EfficientNet-B0), scikit-learn, Hugging Face Transformers (CLIP)
-- **Frontend:** HTML, CSS and vanilla JavaScript
+- **Frontend:** HTML, CSS and vanilla JavaScript (ES modules, no build step)
+- **Testing:** pytest, httpx, pip-audit
 - **Deployment:** Docker, Hugging Face Spaces
 
 ## Project structure
 
 ```
 backend/
-  main.py             FastAPI application: API routes and static file serving
+  main.py             FastAPI application: prediction routes and static file serving
   inference.py        Model loading, prediction, Grad-CAM, stability and explanations
   gate.py             CLIP-based image-type validation
+  auth.py             Password hashing, sign-in tokens and role checks
+  db.py, models_db.py SQLite database and tables (users, scans, reports, events)
+  scans.py            Saving scans and deciding who may see them
+  risk.py             One risk number per module, used by history and charts
+  security.py         Security headers, request limits, login rate limiting
+  seed.py             Demo accounts created on first start
+  routes/             Account and scan-history endpoints
   requirements.txt    Pinned Python dependencies
 frontend/
-  index.html          Landing page
-  app.html            Detector interface
-  content.js          UI copy and narration text
-  tools.js            Per-module toolkit
-  *.js                Voice, sound, motion and landing-page scripts
-  assets/             Fonts, images and video
+  index.html          Single-page app shell
+  css/                Design tokens, base layout, components and screens
+  js/main.js          Entry point and routes
+  js/views/           Screens: landing, sign in, scan chooser, scan screens
+  js/tools/           "More detail" tools (heatmap, what-if, compare, ...)
+  js/ui/              Small shared pieces (DOM helper, motion, body map, risk ring)
+  assets/             Fonts, icons and favicon
+tests/                Backend tests (pytest)
 models/               Trained weights (*.pt, *.joblib), metrics and input schemas
 training/             Data preparation and training scripts
 docs/
@@ -419,13 +431,43 @@ git lfs pull
 
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r backend/requirements.txt
+pip install -r requirements-dev.txt    # app + test tools
 
-uvicorn backend.main:app --port 8000
+uvicorn backend.main:app --reload --port 8000
 ```
 
 The application is available at <http://localhost:8000>. On first start the CLIP model
-(~600 MB) is downloaded and cached.
+(~600 MB) is downloaded and cached, and a SQLite database is created in `data/`.
+
+### Demo accounts
+
+Created automatically the first time the app starts with an empty database.
+
+| Role    | Email                   | Password  | Notes |
+|---------|-------------------------|-----------|-------|
+| Doctor  | `doctor@hybriddx.test`  | `demo12345` | Dr. Meera Iyer, assigned to both patients |
+| Patient | `rahul@hybriddx.test`   | `demo12345` | Has a few months of diabetes and heart history |
+| Patient | `ananya@hybriddx.test`  | `demo12345` | Has heart history |
+| Admin   | `admin@hybriddx.test`   | see below | |
+
+The admin password is never a fixed demo value. Set `HDX_ADMIN_PASSWORD` before the first start,
+or read the random password printed once in the server log.
+
+### Settings
+
+| Variable              | Purpose |
+|-----------------------|---------|
+| `JWT_SECRET`          | Key that signs sign-in tokens. Set it in production; otherwise a random key is made at each start and everyone is signed out on restart. |
+| `HDX_ADMIN_PASSWORD`  | Admin password used when the demo accounts are first created. |
+| `HDX_DATA_DIR`        | Where the database and uploaded images are kept (default `data/`). |
+| `HDX_CORS_ORIGINS`    | Comma-separated list of other sites allowed to call the API. Empty by default. |
+
+### Tests
+
+```bash
+pytest -q          # backend tests
+pip-audit -r backend/requirements.txt   # known vulnerabilities in dependencies
+```
 
 ### Run with Docker
 
@@ -448,6 +490,14 @@ Interactive OpenAPI documentation is served at `/docs`.
 | POST   | `/api/predict/image/{module_id}`   | Image classification (multipart field `file`); `?force=true` skips the image-type check |
 | POST   | `/api/predict/tabular/{module_id}` | Risk prediction from a JSON object of field values                                      |
 | POST   | `/api/explain/tabular/{module_id}` | Per-feature contribution to the predicted risk                                          |
+| POST   | `/api/auth/register`               | Create a patient account                                                                |
+| POST   | `/api/auth/login`                  | Sign in; returns a token (rate limited after repeated failures)                         |
+| GET    | `/api/auth/me`                     | The signed-in user                                                                      |
+| GET    | `/api/scans`                       | Your saved scans (doctors: an assigned patient's, with `?patient_id=`)                  |
+| GET    | `/api/scans/{id}`, `/api/scans/{id}/image` | One saved scan and its image, only for its owner, their doctor or an admin      |
+
+Predictions made while signed in as a patient are saved to that patient's history. Guests can use
+every scan; their results are not saved.
 
 Image predictions return the label, class probabilities, a Grad-CAM map, stability results and the
 image-type check outcome.
@@ -492,6 +542,9 @@ The repository is configured as a Docker-based [Hugging Face Space](https://hugg
 the YAML front matter at the top of this file holds the Space configuration. Pushing the repository to
 a Space builds the `Dockerfile` and serves the application on port 7860. The free CPU tier is
 sufficient, though the Space sleeps when idle and takes about a minute to wake.
+
+Set `JWT_SECRET` and `HDX_ADMIN_PASSWORD` as Space secrets. Without persistent storage the database
+in `/app/data` resets when the Space restarts, and the demo accounts are recreated.
 
 ## Limitations
 
