@@ -1,11 +1,18 @@
 """The fusion engine: several scan results in, one health picture out."""
 import copy
 import itertools
+import json
 import math
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 
+from backend import fusion
 from backend.fusion import fuse
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def result(module, p, retin=0.0):
@@ -155,3 +162,24 @@ def test_input_not_mutated():
     before = copy.deepcopy(scans)
     fuse(scans)
     assert scans == before
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_home_page_demo_uses_the_real_link_rule():
+    """The slider on the home page must show what fuse() would really answer."""
+    values = [0, 0.2, 0.5, 0.51, 0.68, 0.9, 1]
+    js = ("import { linkedEye } from %s; console.log(JSON.stringify(%s.map((d) => linkedEye(0.41, d))));"
+          % (json.dumps((ROOT / "frontend/js/lib/link.js").as_uri()), json.dumps(values)))
+    run = subprocess.run(["node", "--input-type=module", "-e", js], text=True, capture_output=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    want = []
+    for d in values:
+        raw = {"metabolic": d, "vision": 0.41}
+        want.append(fusion._apply_links(raw, raw)[0]["vision"])
+    assert json.loads(run.stdout) == pytest.approx(want)
+
+
+def test_summary_reads_clearly_when_a_name_contains_and():
+    both = [{"module": m, "result": {"label": l, "probabilities": [{"label": l, "probability": 0.9}]}}
+            for m, l in (("diabetes", "Diabetes"), ("heart", "Heart disease"))]
+    assert fuse(both)["summary"].startswith("Blood sugar, and heart and circulation need attention.")

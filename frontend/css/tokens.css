@@ -1,42 +1,74 @@
-@font-face{font-family:'Inter';src:url(../assets/fonts/inter-s-400.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:'Inter';src:url(../assets/fonts/inter-s-700.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Albert Sans';src:url(../assets/fonts/albert-sans.woff2) format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'DX Serif';src:url(../assets/fonts/dx-serif.woff2) format('woff2');font-weight:400 600;font-display:swap}
 
+/* One brand, two lights: ivory paper by day, deep forest by night.
+   Every colour on the site comes from here. theme.js sets data-theme. */
 :root{
-  /* colour */
-  --bg:#f7f7f5;
-  --surface:#ffffff;
-  --sunk:#efefeb;
-  --border:#e6e6e2;
-  --border-strong:#d3d3cd;
-  --ink:#16181d;
-  --muted:#5f636b;
-  --accent:#1f5f4a;
-  --accent-ink:#ffffff;
-  --accent-soft:#e3eee9;
-  --amber:#b4561f;
-  --amber-soft:#f8ebe2;
-  --red:#b3261e;
-  --red-soft:#f8e4e2;
-  --ok:#2f7d55;
-  --ok-soft:#e2f1e8;
+  color-scheme:light;
+  --bg:#f4f1e9;            /* warm ivory */
+  --surface:#fbf9f4;
+  --raised:#f8f5ee;
+  --sunk:#e9e6da;
+  --picture:#ece9dc;       /* behind a picture while it loads */
+  --border:#dad8c9;        /* soft stone */
+  --border-strong:#c3c3b1;
+  --track:#dad8c9;
+  --sage:#8c9a83;          /* muted sage: decoration only, never text */
+  --ink:#243b30;           /* deep forest */
+  --soft-ink:#455a4d;
+  --muted:#5b6a5e;
+  --accent:#315c49;        /* forest green */
+  --on-accent:#f4f1e9;
+  --accent-deep:#243b30;
+  --accent-soft:#e0e3d4;
+  --band:#243b30;
+  --amber:#84561c; --amber-soft:#f0e5cd; --z-mod:#dcc296;
+  --red:#963a2f;   --red-soft:#f2dfd8;   --z-high:#d3a195;
+  --ok:#315c49;    --ok-soft:#dfe5d5;    --z-low:#aebba4;
+  --shade:36 59 48;
 
   /* type */
-  --font:'Inter',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
-  --t-xs:13px; --t-sm:14px; --t-md:16px; --t-lg:20px; --t-xl:28px; --t-2xl:40px; --t-3xl:56px;
+  --font:'Albert Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --display:'DX Serif',Georgia,'Times New Roman',serif;
+  --t-xs:13px; --t-sm:15px; --t-md:17px; --t-lg:20px; --t-xl:28px;
 
   /* space (4px grid) */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
 
   /* shape */
-  --r-pill:999px; --r-card:14px; --r-sm:8px;
-  --shadow:0 1px 2px rgba(22,24,29,.06);
-  --shadow-lift:0 6px 24px rgba(22,24,29,.08);
+  --r-pill:999px; --r-lg:16px; --r-card:12px; --r-sm:6px; --r-btn:10px;
+  --shadow:0 1px 2px rgb(var(--shade)/.05);
+  --shadow-lift:0 20px 44px -28px rgb(var(--shade)/.34);
 
   /* motion */
-  --ease:cubic-bezier(.2,.7,.2,1);
+  --ease:cubic-bezier(.2,.7,.2,1); --glide:cubic-bezier(.65,0,.15,1);
   --t-fast:160ms; --t-base:250ms; --t-slow:600ms;
 
-  --page:1120px;
+  --page:1200px;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#17221d;
+  --surface:#26372e;
+  --raised:#213029;
+  --sunk:#1c2922;
+  --picture:#1b2822;
+  --border:#384c40;
+  --border-strong:#4d6454;
+  --track:#455c4b;
+  --sage:#8fa58b;
+  --ink:#f0eee6;
+  --soft-ink:#ccd2c4;
+  --muted:#b0bbaa;
+  --accent:#8fa58b;        /* sage accent */
+  --on-accent:#17221d;
+  --accent-deep:#d0dac9;
+  --accent-soft:#364a3e;
+  --band:#1e2c25;
+  --amber:#dcb682; --amber-soft:#3d3a28; --z-mod:#8f7a4e;
+  --red:#e3a497;   --red-soft:#442f2a;   --z-high:#96594d;
+  --ok:#a9c0a3;    --ok-soft:#33483b;    --z-low:#5d7862;
+  --shade:6 11 9;
 }
 @media (prefers-reduced-motion:reduce){
   :root{--t-fast:0ms;--t-base:0ms;--t-slow:0ms}

@@ -3,17 +3,19 @@
 export const DISCLAIMER = 'This is a student research project, not a medical device. Results can be wrong. See a doctor for any health concern.';
 
 export const AREAS = {
-  head:    { name: 'Head',    modules: ['brain'] },
-  eyes:    { name: 'Eyes',    modules: ['eye'] },
-  scalp:   { name: 'Scalp',   modules: ['hair'] },
-  chest:   { name: 'Chest',   modules: ['heart', 'xray'] },
-  skin:    { name: 'Skin',    modules: ['skin'] },
-  general: { name: 'Whole body', modules: ['diabetes'] }
+  head:    { name: 'Head', tip: 'Tumour check from an MRI slice',    modules: ['brain'] },
+  eyes:    { name: 'Eyes', tip: 'Cataract, glaucoma, retinopathy',    modules: ['eye'] },
+  scalp:   { name: 'Scalp', tip: 'Ten hair and scalp conditions',   modules: ['hair'] },
+  chest:   { name: 'Chest', tip: 'Heart risk and chest X-ray',   modules: ['heart', 'xray'] },
+  skin:    { name: 'Skin', tip: 'Moles and skin spots',    modules: ['skin'] },
+  general: { name: 'Whole body', tip: 'Diabetes risk from check-up numbers', modules: ['diabetes'] }
 };
+
+export const ORDER = ['skin', 'eye', 'brain', 'hair', 'diabetes', 'heart', 'xray'];
 
 export const MODULES = {
   skin: {
-    name: 'Skin', icon: 'skin', area: 'skin',
+    name: 'Skin', icon: 'skin', area: 'skin', video: 'skin-analysis', action: 'Check skin',
     line: 'Check a mole or skin spot against seven lesion types, including melanoma.',
     hint: 'A close, sharp photo of one spot. Dermatoscope images work best.',
     conditions: {
@@ -31,7 +33,7 @@ export const MODULES = {
     ]
   },
   brain: {
-    name: 'Brain', icon: 'brain', area: 'head',
+    name: 'Brain', icon: 'brain', area: 'head', video: 'brain-mri', action: 'Check an MRI',
     line: 'Read one MRI slice for glioma, meningioma or a pituitary tumour.',
     hint: 'One brain MRI slice saved as JPG or PNG.',
     conditions: {
@@ -46,7 +48,7 @@ export const MODULES = {
     ]
   },
   eye: {
-    name: 'Eye', icon: 'eye', area: 'eyes',
+    name: 'Eye', icon: 'eye', area: 'eyes', video: 'eye-movement', action: 'Check eyes',
     line: 'Screen a retinal photo for cataract, glaucoma and diabetic retinopathy.',
     hint: 'A retinal fundus photo from an eye clinic, not a phone photo of the eye.',
     conditions: {
@@ -61,7 +63,8 @@ export const MODULES = {
     ]
   },
   hair: {
-    name: 'Hair & scalp', icon: 'scalp', area: 'scalp',
+    name: 'Hair & scalp', icon: 'scalp', area: 'scalp', video: 'scalp-analysis', action: 'Check scalp',
+    scoreTooHigh: true,          // near-duplicate photos in its dataset (see limits): do not advertise the number
     line: 'Match a scalp photo against ten common hair and scalp conditions.',
     hint: 'A close photo of the affected scalp area.',
     conditions: {
@@ -82,7 +85,7 @@ export const MODULES = {
     ]
   },
   diabetes: {
-    name: 'Diabetes', icon: 'drop', area: 'general',
+    name: 'Diabetes', icon: 'drop', area: 'general', video: 'diabetes', action: 'Check diabetes risk',
     line: 'Estimate diabetes risk from eight routine check-up readings.',
     hint: 'Use numbers from a recent check-up.',
     conditions: { Diabetes: 'Raised risk of type 2 diabetes.', 'No diabetes': 'Readings look typical.' },
@@ -102,7 +105,7 @@ export const MODULES = {
     }
   },
   heart: {
-    name: 'Heart', icon: 'heart', area: 'chest',
+    name: 'Heart', icon: 'heart', area: 'chest', video: 'heart-scan', action: 'Check heart risk',
     line: 'Estimate heart disease risk from eleven cardiac check-up readings.',
     hint: 'Use numbers from a recent cardiac check-up.',
     conditions: { 'Heart disease': 'Raised risk of heart disease.', 'No heart disease': 'Readings look typical.' },
@@ -131,7 +134,7 @@ export const MODULES = {
     }
   },
   xray: {
-    name: 'Chest X-ray', icon: 'lungs', area: 'chest',
+    name: 'Chest X-ray', icon: 'lungs', area: 'chest', video: 'chest-xray', action: 'Check an X-ray',
     line: 'Check a chest X-ray for signs of pneumonia.',
     hint: 'A front-view chest X-ray image.',
     conditions: { Pneumonia: 'Signs of lung infection.', Normal: 'No signs of pneumonia.' },
@@ -139,9 +142,28 @@ export const MODULES = {
   }
 };
 
+// What each scan can actually name, without the "all clear" answers.
+const CLEAR = new Set(['normal', 'notumor', 'Normal', 'No diabetes', 'No heart disease']);
+export const spots = (id) => Object.entries(MODULES[id].conditions).filter(([k]) => !CLEAR.has(k)).map(([k, d]) => [pretty(k), d]);
+
+// After a worrying result, the scan that medical links say to check next
+// (the same links as backend/fusion.py).
+export const NEXT = {
+  diabetes: [['eye', 'Diabetes can damage the small blood vessels in the eye.'], ['heart', 'Diabetes roughly doubles the risk of heart disease.']],
+  heart: [['diabetes', 'Heart disease and diabetes share causes such as high blood pressure.']],
+  eye: [['diabetes', 'Signs of diabetic retinopathy usually mean blood sugar has been high for a long time.']]
+};
+
 const PRETTY = { notumor: 'No tumour', glioma: 'Glioma', meningioma: 'Meningioma', pituitary: 'Pituitary tumour',
   cataract: 'Cataract', diabetic_retinopathy: 'Diabetic retinopathy', glaucoma: 'Glaucoma', normal: 'Normal' };
 export const pretty = (label) => PRETTY[label] || label;
+
+// One line for a finished scan: "Moderate risk, 45%" or "Most likely: Psoriasis".
+export function headline(id, result) {
+  if (!MODULES[id].fields) return `Most likely: ${pretty(result.label)}`;
+  const p = result.probabilities.filter((x) => !CLEAR.has(x.label)).reduce((sum, x) => sum + x.probability, 0);
+  return `${level(p).name} risk, ${Math.round(p * 100)}%`;
+}
 
 export function level(p) {
   if (p == null) return null;

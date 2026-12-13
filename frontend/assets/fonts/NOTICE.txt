@@ -1,0 +1,7 @@
+Albert Sans: Copyright 2021 The Albert Sans Project Authors
+(https://github.com/usted/Albert-Sans). Licensed under the SIL Open Font
+License 1.1, https://scripts.sil.org/OFL. Subset to Latin, weights 400 to 700.
+
+DX Serif: a renamed Latin subset of Source Serif 4. Copyright 2014 - 2023 Adobe
+(http://www.adobe.com/), with Reserved Font Name 'Source'. Licensed under the
+SIL Open Font License 1.1, https://scripts.sil.org/OFL.

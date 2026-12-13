@@ -1,65 +1,74 @@
-// Front-view body outline with labelled pins. Each label is a real button.
-import { AREAS } from '../content.js';
+// The body film as a filter: each label is a switch, and an area lights up when
+// something in it has been picked or is being pointed at.
+import { AREAS, MODULES } from '../content.js';
+import { clip } from './clip.js';
 import { h } from './dom.js';
+import { icon } from './icon.js';
+import { SPOTS, spotArt } from './human.js';
 
-const FIGURE = 'M172 88 L144 98 Q132 102 130 116 L122 210 Q120 226 124 236 L132 236 Q134 226 134 212 L142 140 ' +
-  'L146 196 Q146 214 150 232 L154 300 L158 380 Q160 388 172 388 L176 388 L178 300 L180 252 L182 300 L184 388 ' +
-  'L188 388 Q200 388 202 380 L206 300 L210 232 Q214 214 214 196 L218 140 L226 212 Q226 226 228 236 L236 236 ' +
-  'Q240 226 238 210 L230 116 Q228 102 216 98 L188 88';
-
-// pin = point on the body, label = where its button sits (viewBox 360 x 400)
-const PINS = {
-  scalp:   { pin: [186, 15],  label: [296, 22],  side: 'right' },
-  head:    { pin: [170, 34],  label: [64, 34],   side: 'left' },
-  eyes:    { pin: [170, 50],  label: [64, 84],   side: 'left' },
-  chest:   { pin: [168, 128], label: [64, 140],  side: 'left' },
-  skin:    { pin: [228, 196], label: [296, 176], side: 'right' },
-  general: { pin: [180, 200], label: [296, 246], side: 'right' }
-};
-const LABEL = { head: 'Brain', eyes: 'Eyes', scalp: 'Scalp', chest: 'Chest', skin: 'Skin', general: 'Whole body' };
-
-export function bodyMap({ onPick, selected = [] } = {}) {
-  const svg = h('svg:svg', { viewBox: '-50 0 460 400', class: 'bodymap-svg', 'aria-hidden': 'true' },
-    h('svg:ellipse', { cx: 180, cy: 45, rx: 25, ry: 30, class: 'fig' }),
-    h('svg:path', { d: 'M172 74 V88 M188 74 V88', class: 'fig' }),
-    h('svg:path', { d: FIGURE, class: 'fig' }));
-
-  const wrap = h('div', { class: 'bodymap' }, svg);
-  const set = new Set(selected);
-
-  for (const [id, p] of Object.entries(PINS)) {
-    const [px, py] = p.pin, [lx, ly] = p.label;
-    const g = h('svg:g', { class: 'pin', 'data-area': id },
-      h('svg:line', { x1: px, y1: py, x2: p.side === 'left' ? lx - 2 : lx + 2, y2: ly, class: 'leader' }),
-      h('svg:circle', { cx: px, cy: py, r: 9, class: 'halo' }),
-      h('svg:circle', { cx: px, cy: py, r: 4.5, class: 'dot' }));
-    svg.append(g);
-
-    const btn = h('button', {
-      type: 'button', class: `pin-label ${p.side}`, 'data-area': id, 'aria-pressed': String(set.has(id)),
-      'aria-label': `${LABEL[id]}: ${AREAS[id].modules.length > 1 ? 'heart and chest X-ray' : AREAS[id].name}`,
-      style: { left: `${((lx + 50) / 460) * 100}%`, top: `${(ly / 400) * 100}%` },
-      onclick: () => {
-        set.has(id) ? set.delete(id) : set.add(id);
-        sync();
-        onPick && onPick(id, [...set]);
-      }
-    }, LABEL[id]);
-    const hover = (on) => () => g.classList.toggle('is-hot', on);
-    btn.addEventListener('mouseenter', hover(true));
-    btn.addEventListener('mouseleave', hover(false));
-    btn.addEventListener('focus', hover(true));
-    btn.addEventListener('blur', hover(false));
-    wrap.append(btn);
+// The same film during a check: each scan is a link on the body, ticked once it is done.
+export function bodyStatus(scans) {
+  const art = spotArt(), frame = h('div', { class: 'human-frame' }, clip('chest-scan', { priority: true }), art);
+  for (const s of SPOTS) {
+    const here = scans.filter((x) => x.area === s.area);
+    if (!here.length) continue;
+    art.spot(s).classList.add('is-on');
+    const left = here.find((x) => !x.done) || here[0];
+    frame.append(h('a', { class: `spot-label ${s.side} ${left.done ? 'is-on' : ''}`, href: left.href, style: { left: `${s.label[0]}%`, top: `${s.label[1]}%` } },
+      left.name, left.done ? h('span', { class: 'spot-count' }, icon('check', 12), h('span', { class: 'sr-only' }, ' done')) : null));
   }
+  return h('div', { class: 'bodymap' }, frame);
+}
 
-  function sync() {
-    wrap.querySelectorAll('[data-area]').forEach((n) => {
-      const on = set.has(n.dataset.area);
-      n.classList.toggle('is-on', on);
-      if (n.tagName === 'BUTTON') n.setAttribute('aria-pressed', String(on));
-    });
+// The film in a report: each result sits on the body in its level's colour, and a
+// line runs from a result to the one it raised. The rows beside it say the same in words.
+export function bodyReport(systems, links) {
+  const art = spotArt(), frame = h('div', { class: 'human-frame' }, clip('chest-scan', { priority: true }), art), parts = [];
+  const spotOf = (id) => { const s = systems.find((x) => x.id === id); return SPOTS.find((p) => p.area === MODULES[s.module].area); };
+  for (const l of links) parts.push({ ids: [l.source, l.target], el: art.arc(spotOf(l.source), spotOf(l.target)) });
+  for (const s of systems) {
+    const p = spotOf(s.id), group = art.spot(p);
+    const label = h('span', { class: `spot-label ${p.side} tone-${s.level || 'none'}`, style: { left: `${p.label[0]}%`, top: `${p.label[1]}%` } },
+      s.level ? `${MODULES[s.module].name} ${Math.round(s.p_final * 100)}%` : s.name);
+    group.classList.add('is-on', `tone-${s.level || 'none'}`);
+    parts.push({ ids: [s.id], el: group }, { ids: [s.id], el: label });
+    frame.append(label);
   }
+  return { el: h('div', { class: 'bodymap body-report', 'aria-hidden': 'true' }, frame),
+    point(ids) { for (const x of parts) x.el.classList.toggle('is-dim', !!ids && !x.ids.some((i) => ids.includes(i))); } };
+}
+
+export function bodyMap({ selected = [], onChange }) {
+  const set = new Set(selected), nodes = {}, art = spotArt();
+  const frame = h('div', { class: 'human-frame' }, clip('chest-scan', { priority: true }), art);
+
+  for (const s of SPOTS) {
+    const group = art.spot(s), count = h('span', { class: 'spot-count', hidden: true });
+    const label = h('button', { type: 'button', class: `spot-label ${s.side}`, 'aria-pressed': 'false', style: { left: `${s.label[0]}%`, top: `${s.label[1]}%` } }, AREAS[s.area].name, count);
+    const toggle = () => { if (set.has(s.area)) set.delete(s.area); else set.add(s.area); sync(); onChange([...set]); };
+    for (const el of [group.querySelector('.hit'), label]) {
+      el.addEventListener('click', toggle);
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') point(s.area); });
+      el.addEventListener('pointerleave', () => point(null));
+    }
+    nodes[s.area] = { group, label, count, picked: 0 };
+    frame.append(label);
+  }
+  const el = h('div', { class: 'bodymap', role: 'group', 'aria-label': 'Show only these parts of the body' }, frame);
+
+  function sync(hot = null) {
+    for (const [area, n] of Object.entries(nodes)) {
+      n.label.classList.toggle('is-on', set.has(area));
+      n.label.setAttribute('aria-pressed', String(set.has(area)));
+      n.group.classList.toggle('is-on', set.has(area) || n.picked > 0 || area === hot);
+      n.count.hidden = !n.picked;
+      n.count.replaceChildren(String(n.picked), h('span', { class: 'sr-only' }, ' picked'));
+    }
+  }
+  const point = (area) => sync(area);
   sync();
-  return wrap;
+
+  return { el, point,
+    count(totals) { for (const a of Object.keys(AREAS)) nodes[a].picked = totals[a] || 0; sync(); },
+    select(areas) { set.clear(); areas.forEach((a) => set.add(a)); sync(); } };
 }

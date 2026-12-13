@@ -140,3 +140,28 @@ def test_saved_times_say_they_are_utc(client, db_session, make_user, token_for):
     db_session.commit()
     when = client.get("/api/scans", headers=token_for(u)).json()[0]["created_at"]
     assert datetime.fromisoformat(when).utcoffset() == timedelta(0)
+
+
+def test_gate_error_text_is_not_sent(monkeypatch):
+    """The raw error names folders on the server, and the result is also saved."""
+    import torch
+
+    from backend.inference import Registry
+    r = Registry(main.ROOT / "models", main.ROOT / "modules.json")
+    monkeypatch.setattr(r, "_check", lambda mid, kind: None)
+    monkeypatch.setattr(r, "_image_model", lambda mid: (None, lambda im: torch.zeros(1), ["a", "b"]))
+    monkeypatch.setattr(r, "_grad_cam", lambda net, x: ([.9, .1], [[1.0]]))
+    monkeypatch.setattr(r, "_stability", lambda *a: {})
+    monkeypatch.setattr(r.gate, "check", lambda im: None)
+    r.gate.error = "OSError: C:\\Users\\x\\cache"
+    assert r.predict_image("skin", png())["gate"] == {"unavailable": "The image type check is not available."}
+
+
+@pytest.mark.parametrize("headers", [None, {"Authorization": "Bearer expired"}])
+def test_expired_sign_in_inside_a_check_is_401(client, make_user, db_session, headers):
+    s = CheckSession(patient_id=make_user("patient").id)
+    db_session.add(s)
+    db_session.commit()
+    for r in (tab(client, headers, session_id=s.id), img(client, headers, session_id=s.id)):
+        assert r.status_code == 401 and r.json()["detail"] == "Please sign in again."
+    assert db_session.query(Scan).count() == 0

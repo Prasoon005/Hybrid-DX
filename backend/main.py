@@ -145,8 +145,10 @@ def _check_session(db: Session, user: User | None, session_id: int | None) -> No
     """Refuse before running the model if the check belongs to someone else."""
     if session_id is None:
         return
+    if user is None:                        # the sign-in ran out in the middle of a check
+        raise HTTPException(401, "Please sign in again.")
     s = db.get(CheckSession, session_id)
-    if user is None or s is None or s.patient_id != user.id:
+    if s is None or s.patient_id != user.id:
         raise HTTPException(403, "This check does not belong to you.")
 
 

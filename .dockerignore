@@ -18,3 +18,4 @@ tests
 .impeccable
 .claude
 .pytest_cache
+/videos

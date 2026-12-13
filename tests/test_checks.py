@@ -198,3 +198,32 @@ def test_fuse_accepts_every_real_model_output_size(client):
             "probabilities": [{"label": f"Class {i}", "probability": .1} for i in range(10)]}
     scans = [item(m, .2) for m in ("diabetes", "heart", "eye", "brain", "skin", "xray")] + [hair]
     assert client.post("/api/fuse", json={"scans": scans}).status_code == 200
+
+
+# ---------- changing the symptoms of a check ----------
+def change(client, sid, headers=None, **body):
+    return client.patch(f"/api/sessions/{sid}", json=body or {"symptoms": ["blurred"], "body_areas": ["eyes"]}, headers=headers)
+
+
+def test_symptoms_can_be_changed_until_the_report(client, db_session, patient, token_for):
+    h = token_for(patient)
+    sid = start(client, h)
+    add_scan(db_session, patient, sid, "diabetes", .4)
+    r = change(client, sid, h)
+    assert r.status_code == 200
+    assert (r.json()["symptoms"], r.json()["body_areas"], len(r.json()["scans"])) == (["blurred"], ["eyes"], 1)
+    client.post(f"/api/sessions/{sid}/report", headers=h)
+    late = change(client, sid, h, symptoms=["thirsty"])
+    assert late.status_code == 409
+    assert client.get(f"/api/sessions/{sid}", headers=h).json()["symptoms"] == ["blurred"]
+
+
+def test_only_the_patient_changes_a_check(client, db_session, patient, make_user, token_for):
+    sid = start(client, token_for(patient))
+    doctor = make_user("doctor")
+    assign(db_session, doctor, patient)
+    assert change(client, sid).status_code == 401
+    assert change(client, sid, token_for(make_user("patient"))).status_code == 404
+    assert change(client, sid, token_for(doctor)).status_code == 403
+    assert change(client, 999, token_for(patient)).status_code == 404
+    assert change(client, sid, token_for(patient), symptoms=["nope"]).status_code == 422

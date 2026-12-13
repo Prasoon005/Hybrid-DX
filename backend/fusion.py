@@ -66,7 +66,8 @@ def _apply_links(raw: dict, values: dict) -> tuple[dict, list]:
 
 
 def _join(names: list[str]) -> str:
-    text = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    last = ", and " if any(" and " in n for n in names) else " and "      # "Heart and circulation" is one name
+    text = names[0] if len(names) == 1 else f"{', '.join(names[:-1])}{last}{names[-1]}"
     return text.lower()
 
 

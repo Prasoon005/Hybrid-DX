@@ -39,4 +39,5 @@ Thumbs.db
 desktop.ini
 .superpowers/
 
-# ---- Old frontend kept only while porting ----
+# ---- Original 1080p videos; the web copies in frontend/assets/videos are committed ----
+/videos/

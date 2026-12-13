@@ -4,7 +4,7 @@ import { h } from '../ui/dom.js';
 export const name = 'Heatmap';
 
 function heat(t) {
-  const stops = [[0, 30, 60, 255], [0.35, 0, 200, 255], [0.55, 80, 230, 90], [0.75, 255, 220, 0], [1, 255, 40, 20]];
+  const stops = [[0, 49, 92, 73], [0.35, 122, 152, 112], [0.6, 236, 212, 138], [0.8, 222, 138, 62], [1, 168, 36, 26]];
   t = Math.max(0, Math.min(1, t));
   for (let i = 1; i < stops.length; i++) {
     if (t <= stops[i][0]) {

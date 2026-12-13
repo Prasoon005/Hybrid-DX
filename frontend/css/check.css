@@ -1,0 +1,132 @@
+/* ---------- symptom check: the body stays in view while the words move ---------- */
+.check{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:72px;align-items:start}
+.check [hidden]{display:none}
+.check-map{position:sticky;top:96px}
+.bodymap{position:relative;height:min(640px,calc(100svh - 128px));overflow:hidden;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--picture)}
+button.spot-label{font-family:inherit;line-height:1;cursor:pointer;gap:8px}
+button.spot-label:hover{border-color:var(--accent)}
+.spot-count{position:absolute;top:-8px;left:-6px;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-pill);background:var(--accent);color:var(--on-accent);font-size:var(--t-xs);font-weight:600}
+.spot-label.left .spot-count{left:auto;right:-6px}
+.spot-label.is-on .spot-count{background:var(--surface);color:var(--ink);outline:1px solid var(--accent)}
+.check-main{display:flex;flex-direction:column;gap:var(--s7);min-width:0}
+
+.sym-groups{display:flex;flex-direction:column}
+.sym-group{display:grid;grid-template-columns:112px 1fr;gap:var(--s4);padding:var(--s4) 0;border-top:1px solid var(--border)}
+.sym-group h2{font-size:21px;line-height:44px}
+.sym-group .chip{min-height:44px}
+.sym-groups > .row{flex-wrap:wrap;min-height:40px;gap:0 var(--s5)}
+.check .notice p{color:inherit;max-width:none}
+.check .notice a{color:inherit;font-weight:700}
+
+.fits-wrap{display:flex;flex-direction:column;gap:var(--s4)}
+.fits-wrap > h2{font-size:34px}
+.fits{list-style:none;margin:0;padding:0}
+.fits:empty{display:none}
+.fit{display:grid;grid-template-columns:40px 1fr 190px;gap:var(--s4) var(--s5);padding:var(--s5) 0;border-top:1px solid var(--border)}
+.fit:first-child{border-top-color:var(--border-strong)}
+.fit .tile-mark{width:40px}
+.fit-text{display:flex;flex-direction:column;gap:6px}
+.fit-text h3{font-size:27px;line-height:1.15}
+.fit-side{display:flex;flex-direction:column;align-items:stretch;gap:var(--s2);padding-top:var(--s3)}
+.fit-side .btn{margin-top:var(--s2)}
+.fit-bar{display:flex;gap:3px}
+.fit-bar i{flex:1;height:5px;border-radius:3px;background:var(--track)}
+.fit-bar i.is-full{background:var(--accent)}
+
+.dock-wrap{position:sticky;bottom:16px;z-index:5;display:flex;flex-direction:column;gap:var(--s2)}
+.dock-wrap .notice{border:1px solid var(--z-high);box-shadow:var(--shadow-lift)}
+.dock{display:flex;align-items:center;gap:var(--s4);padding:10px 10px 10px 20px;border-radius:var(--r-lg);
+  background:var(--surface);border:1px solid var(--border-strong);box-shadow:var(--shadow-lift)}
+.dock-marks{display:flex;gap:var(--s3);color:var(--accent)}
+.dock-marks > span{display:grid}
+.dock-text{font-weight:500}
+.dock .btn{margin-left:auto}
+
+@media (min-width:761px) and (max-width:1100px){
+  .nav .nav-home,.find-word{display:none}
+  .find-open{width:40px;padding:0;justify-content:center}
+  .find-open .icon{flex:none}
+  .find-open kbd{display:none}
+}
+@media (max-width:1000px){
+  .check{display:flex;flex-direction:column;align-items:stretch;gap:var(--s6)}
+  .check-main{display:contents}          /* the question first, then the body, then the symptoms */
+  .check .page-intro{order:-1}
+  .check-map{position:static}
+  .bodymap{height:480px}
+}
+@media (max-width:760px){
+  .bodymap{border-radius:0;border-width:1px 0;margin:0 calc(-1*var(--s4));height:420px}
+  .sym-group{grid-template-columns:1fr;gap:var(--s2)}
+  .sym-group h2{line-height:1.3}
+  .fit{grid-template-columns:32px 1fr;gap:var(--s3) var(--s4)}
+  .fit-side{grid-column:2;padding:0}
+  .dock{padding-left:14px;gap:var(--s3)}
+  .dock-wrap{bottom:10px}
+  .dock-marks{display:none}
+  .dock .btn{padding:0 16px}
+}
+@media (min-width:761px) and (max-width:1000px){
+  .nav .who{font-size:0;gap:0;padding-left:0;padding-right:0}
+  .nav .who-mark{font-size:var(--t-xs)}
+}
+
+/* ---------- the scans in a check ---------- */
+.run-count{display:flex;align-items:center;gap:var(--s4);width:100%;max-width:320px}
+.run-count .fit-bar{flex:1}
+.check-run .fit{align-items:center}
+.check-run .fit h2{font-size:27px;line-height:1.15}
+.check-run .fit-side{padding:0}
+.check-run .fit-side .btn{margin:0}
+.check-run .is-done .tile-mark{color:var(--ok)}
+.fit-answer{font-weight:600}
+.add-scan{display:flex;flex-direction:column;gap:var(--s4)}
+.add-scan:empty{display:none}
+.add-scan h2{font-size:21px}
+.add-scan .chip{min-height:44px}
+.spot-count .icon{width:12px;height:12px;stroke-width:3}
+@media (max-width:1000px){.check-run .check-map{display:none}}
+
+/* ---------- the combined report ---------- */
+.arc{fill:none;stroke:var(--sage);stroke-width:4;stroke-linecap:round;stroke-dasharray:1;animation:arc-in 1.4s var(--glide) 500ms both;transition:opacity var(--t-base)}
+@keyframes arc-in{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.body-report .spot,.body-report .spot-label{transition:opacity var(--t-base)}
+.body-report .is-dim{opacity:.22}
+.tone-high{--tone:var(--red)} .tone-moderate{--tone:var(--amber)} .tone-low{--tone:var(--ok)} .tone-none{--tone:var(--muted)}
+.body-report .spot .dot{fill:var(--tone);stroke:var(--surface);stroke-width:3}
+.body-report .spot .leader{stroke:var(--tone)}
+.body-report .spot-label{min-height:32px;padding:0 10px;font-size:13px;white-space:nowrap;color:var(--tone);font-weight:600;border-color:var(--tone)}
+.systems,.todo ul,.links{list-style:none;margin:0;padding:0}
+.system{display:grid;grid-template-columns:40px 1fr 210px;gap:var(--s2) var(--s5);align-items:center;padding:var(--s5) 0;border-top:1px solid var(--border)}
+.system:first-child{border-top-color:var(--border-strong)}
+.system:last-child{border-bottom:1px solid var(--border)}
+.system .tile-mark{width:40px}
+.system h2{font-size:27px;line-height:1.15}
+.system-text{display:flex;flex-direction:column;gap:4px}
+.system-risk p{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3)}
+.system-risk .num{font-family:var(--display);font-size:27px;line-height:1.2;font-variant-numeric:tabular-nums}
+.system-risk s{font-size:18px;opacity:.75}
+.system-risk.neutral{color:var(--muted)}
+.system-bar{display:flex;height:6px;margin-top:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.system-bar i{width:0;background:currentColor;transition:width 900ms var(--ease)}
+.system-bar .more{opacity:.5;transition-delay:700ms}
+.not-checked{margin-top:var(--s4)}
+.todo{display:flex;flex-direction:column;gap:var(--s4)}
+.todo > h2{font-size:34px}
+.todo ul{display:flex;flex-direction:column;gap:var(--s4)}
+.todo li{display:flex;gap:var(--s4);align-items:flex-start}
+.todo .icon{flex:none;width:24px;height:24px;margin-top:2px;color:var(--accent)}
+.links{display:flex;flex-direction:column;gap:var(--s4)}
+.report .disclosure{border-bottom:1px solid var(--border)}
+@media (max-width:760px){
+  .system{grid-template-columns:32px 1fr}
+  .system .tile-mark{width:32px;align-self:start}
+  .system-risk{grid-column:2}
+}
+@media (prefers-reduced-motion:reduce){.arc{animation:none}.system-bar i{transition:none}}
+/* the film is cropped tighter here, so labels on the left sit closer to their marker */
+@media (min-width:1001px) and (max-width:1300px){
+  .body-report .spot-label.left{transform:translate(calc(-100% + 28px),-50%)}
+  .body-report .spot-label.right{transform:translate(-12px,-50%)}
+}
+@media (max-width:760px){.body-report .spot-label.left{transform:translate(calc(-100% + 14px),-50%)}}

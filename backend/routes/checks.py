@@ -140,6 +140,19 @@ def get_session(session_id: int, user: User = Depends(current_user), db: Session
     return session_to_dict(db, _session(db, user, session_id))
 
 
+@router.patch("/sessions/{session_id}")
+def change_session(session_id: int, body: SessionIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """New symptoms for a check in progress. A finished one keeps what its report was based on."""
+    session = _session(db, user, session_id)
+    if session.patient_id != user.id:
+        raise HTTPException(403, "Only the patient can change this check.")
+    if session.status == "complete":
+        raise HTTPException(409, "This check already has a report.")
+    session.symptoms, session.body_areas = body.symptoms, body.body_areas
+    db.commit()
+    return session_to_dict(db, session)
+
+
 @router.post("/sessions/{session_id}/report", status_code=201)
 def create_report(session_id: int, response: Response, user: User = Depends(current_user),
                   db: Session = Depends(get_db)):

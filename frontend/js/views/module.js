@@ -1,9 +1,14 @@
 // Shared frame for every module screen: input on the left, answer on the right,
 // detail tools tucked under "More detail".
 import { getModules } from '../api.js';
-import { MODULES, pretty } from '../content.js';
-import { clear, h } from '../ui/dom.js';
+import { MODULES } from '../content.js';
+import { addResult, getCheck, saveCheck } from '../lib/check-store.js';
+import { clear, h, toast } from '../ui/dom.js';
+import { backdrop } from '../ui/backdrop.js';
+import { arrow } from '../ui/button.js';
 import { icon } from '../ui/icon.js';
+import { savedNote } from '../ui/result.js';
+import { explorer, organMarker, stepper } from '../ui/scan-parts.js';
 import * as abcde from '../tools/abcde.js';
 import * as amsler from '../tools/amsler.js';
 import * as compare from '../tools/compare.js';
@@ -23,14 +28,19 @@ export const TOOLS = {
 };
 export const EXTRA = { skin: [abcde], brain: [mri], eye: [amsler], hair: [pattern] };   // module-specific tools
 
-export async function moduleView({ id }) {
+export async function moduleView({ id, inCheck = false }) {
+  const check = inCheck ? getCheck() : null;
+  if (inCheck && !(check && check.modules.length)) { location.replace('#/check'); return null; }
   const mods = await getModules().catch(() => []);
   const mod = mods.find((m) => m.id === id);
   const c = MODULES[id];
   if (!c) return notFound();
-  if (!mod || !mod.ready) return h('div', { class: 'wrap page-head' }, h('h1', {}, c.name),
-    h('p', { class: 'muted' }, 'This scan is coming soon. Its model is still being trained.'),
-    h('p', {}, h('a', { href: '#/scan' }, 'See the scans you can use now')));
+  if (!mod || !mod.ready) return scene(id, h('div', { class: 'page-intro' }, h('h1', {}, c.name),
+    h('p', { class: 'lead' }, 'This scan is coming soon. Its model is not ready yet.'),
+    h('p', {}, inCheck ? h('a', { class: 'btn btn-quiet', href: '#/check/scans' }, 'Back to your check') : h('a', { class: 'btn btn-quiet', href: '#/scan' }, 'See the scans you can use now'))));
+
+  // Opening a scan adds it to the check, so a picture sent to the right scan is counted.
+  if (check && !check.modules.includes(id)) saveCheck({ modules: [...check.modules, id] });
 
   const input = h('section', { class: 'card panel', 'aria-label': 'Your input' });
   const result = h('section', { class: 'card panel result-panel', 'aria-label': 'Result', 'aria-live': 'polite' });
@@ -38,21 +48,42 @@ export async function moduleView({ id }) {
   const more = h('details', { class: 'disclosure', hidden: true },
     h('summary', {}, 'More detail', icon('chevron-down', 18)), toolsHost);
 
-  const page = h('div', { class: 'wrap module' },
-    h('a', { class: 'btn btn-text back', href: '#/scan' }, '← All scans'),
-    h('div', { class: 'page-head row' },
-      h('span', { class: 'tile-icon lg' }, icon(c.icon, 26)),
-      h('div', {}, h('h1', {}, c.name), h('p', { class: 'muted' }, c.line))),
+  const steps = stepper(mod.type === 'image' ? ['Add a picture', 'Analyse', 'Result'] : ['Fill in readings', 'Check', 'Result']);
+  const page = scene(id,
+    h('div', { class: 'page-intro' },
+      inCheck ? h('a', { class: 'back', href: '#/check/scans' }, icon('arrow-right', 18), 'Back to your check')
+        : h('a', { class: 'back', href: '#/scan' }, icon('arrow-right', 18), 'All scans'),
+      h('h1', { class: 'title-part' }, c.name), h('p', { class: 'lead' }, c.line), steps),
     h('div', { class: 'module-grid' }, input, result),
     more,
-    h('details', { class: 'disclosure' }, h('summary', {}, 'What it can detect', icon('chevron-down', 18)),
-      h('div', { class: 'body' }, h('ul', { class: 'conditions' },
-        Object.entries(c.conditions).map(([k, v]) => h('li', {}, h('b', {}, pretty(k)), h('span', { class: 'muted small' }, v)))))),
+    explorer(mod),
     h('details', { class: 'disclosure' }, h('summary', {}, 'Before you trust a result', icon('chevron-down', 18)),
       h('div', { class: 'body' }, h('ul', { class: 'limits small' }, c.limits.map((l) => h('li', {}, l))))));
 
   const frame = {
     mod, content: c, input, result,
+    ready: new Set(mods.filter((m) => m.ready).map((m) => m.id)),
+    step: steps.set,
+    base: inCheck ? '/check/scan' : '/scan',      // where links to other scans lead
+    url(kind, params = {}) {
+      const q = new URLSearchParams(params);
+      if (check && check.sessionId) q.set('session_id', check.sessionId);
+      return `/api/predict/${kind}/${mod.id}${q.size ? `?${q}` : ''}`;
+    },
+    // Last line of a result: where it was kept, and the way back when it is part of a check.
+    kept(r) {
+      if (!inCheck) return savedNote(r.scan_id);
+      addResult(mod.id, r);
+      if (r.scan_id) toast('Saved to your history');
+      return h('p', {}, h('a', { class: 'btn btn-primary', href: '#/check/scans' }, 'Back to your check', arrow()));
+    },
+    failed(e) {
+      const link = (href, text) => h('a', { href }, text);
+      let text = e.message || 'Something went wrong.';
+      if (inCheck && e.status === 401) text = ['Your sign-in has expired. ', link(`#/signin?next=${encodeURIComponent(`/check/scan/${mod.id}`)}`, 'Sign in again'), ' to continue this check.'];
+      if (inCheck && e.status === 403) text = ['This check is no longer available. ', link('#/check', 'Start it again'), ' from your symptoms.'];
+      clear(result).append(h('p', { class: 'notice error', role: 'alert' }, icon('alert', 18), h('span', {}, text)));
+    },
     showTools(ctx) {
       const list = [...(TOOLS[mod.type] || []), ...(EXTRA[mod.id] || [])];
       if (!list.length) return;
@@ -78,7 +109,14 @@ export async function moduleView({ id }) {
   return page;
 }
 
+// Every scan page shares one quiet backdrop behind its heading.
+function scene(id, ...kids) {
+  const back = backdrop('anatomy', { veil: 0.3, at: '100% 0', className: 'page-backdrop' });
+  back.querySelector('.clip').append(organMarker(id));
+  return h('div', { class: 'has-backdrop page' }, back, h('div', { class: 'wrap module' }, kids));
+}
+
 function notFound() {
-  return h('div', { class: 'wrap page-head' }, h('h1', {}, 'Scan not found'),
+  return h('div', { class: 'wrap page-intro' }, h('h1', {}, 'Scan not found'),
     h('p', {}, h('a', { href: '#/scan' }, 'See all scans')));
 }

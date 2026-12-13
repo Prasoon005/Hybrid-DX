@@ -1,0 +1,228 @@
+"""The browser repeats a few server rules so pages can react at once. These tests
+run the real browser code in node and hold it to the server's answer."""
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from backend import fusion
+from backend.routing import catalogue
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+SYSTEM = {"diabetes": "metabolic", "eye": "vision", "heart": "cardiovascular"}
+
+
+def run_js(module: str, body: str):
+    url = json.dumps((ROOT / "frontend/js" / module).as_uri())
+    run = subprocess.run(["node", "--input-type=module", "-e", f"import * as m from {url}; {body}"],
+                         text=True, encoding="utf-8", capture_output=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout)
+
+
+def test_next_scan_suggestions_match_the_fusion_links():
+    shown = run_js("content.js", "console.log(JSON.stringify(m.NEXT))")
+    pairs = {(SYSTEM[a], SYSTEM[b]) for a, links in shown.items() for b, _ in links}
+    assert pairs == {(s, t) for s, t, _, _ in fusion.LINKS}
+
+
+def find(*queries):
+    data = {"symptoms": catalogue(), "ready": ["skin", "eye", "brain", "hair", "diabetes", "heart"]}
+    return run_js("lib/search.js", "const d = %s; d.ready = new Set(d.ready); console.log(JSON.stringify(%s.map((q) => m.search(q, d))))"
+                  % (json.dumps(data), json.dumps(queries)))
+
+
+def test_finder_understands_plain_words():
+    itchy, thirsty, mole, glaucoma = find("itchy scalp", "I am always thirsty", "mole", "glaucoma")
+    assert itchy["hits"][0][0] == "hair"
+    assert thirsty["hits"][0][0] == "diabetes"
+    assert mole["hits"][0][0] == "skin"
+    assert glaucoma["hits"][0][0] == "eye"
+
+
+def test_finder_warns_about_urgent_symptoms_and_hides_unready_scans():
+    chest, cough, nothing, blank = find("chest pain", "cough", "qwerty", "  ")
+    assert chest["urgent"] == ["Chest pain or tightness"] and chest["hits"][0][0] == "heart"
+    assert "xray" not in [h[0] for h in cough["hits"]]
+    assert nothing == blank == {"hits": [], "urgent": []}
+
+
+# ---------- the two themes ----------
+def themes():
+    css = (ROOT / "frontend/css/tokens.css").read_text(encoding="utf-8")
+    blocks = [dict(re.findall(r"--([\w-]+):(#[0-9a-f]{6})", b)) for b in re.findall(r":root[^{]*\{(.*?)\n\}", css, re.S)[:2]]
+    return {"light": blocks[0], "dark": blocks[1]}
+
+
+def contrast(a, b):
+    def light(h):
+        parts = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = [p / 12.92 if p <= .04045 else ((p + .055) / 1.055) ** 2.4 for p in parts]
+        return .2126 * r + .7152 * g + .0722 * b
+    hi, lo = sorted((light(a), light(b)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+READABLE = [(t, b) for t in ("ink", "soft-ink", "muted", "accent") for b in ("bg", "surface", "sunk", "raised")] + [
+    ("on-accent", "accent"), ("on-accent", "accent-deep"), ("accent-deep", "accent-soft"), ("ink", "accent-soft"),
+    ("amber", "amber-soft"), ("red", "red-soft"), ("ok", "ok-soft"), ("amber", "surface"), ("red", "surface"), ("ok", "surface")]
+
+
+@pytest.mark.parametrize("name", ["light", "dark"])
+def test_text_is_readable_in_both_themes(name):
+    c = themes()[name]
+    weak = {f"{t} on {b}": round(contrast(c[t], c[b]), 2) for t, b in READABLE if contrast(c[t], c[b]) < 4.5}
+    assert not weak
+
+
+def test_dark_theme_redefines_every_light_colour():
+    both = themes()
+    assert set(both["light"]) == set(both["dark"])
+
+
+# ---------- the check kept in the browser ----------
+STORE = """
+const mem = () => { const d = {}; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); }, removeItem: (k) => { delete d[k]; } }; };
+for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(globalThis, k, { value: mem(), configurable: true });
+const { session } = await import(%s);
+const A = { id: 1, name: 'A' }, B = { id: 2, name: 'B' };
+const full = { symptoms: ['thirsty'], areas: ['eyes'], sessionId: 7, modules: ['eye'], results: { eye: { label: 'normal' } } };
+const raw = () => sessionStorage.getItem('hdx-check');
+const out = [];
+%s
+console.log(JSON.stringify(out));
+"""
+
+
+def check_store(body):
+    return run_js("lib/check-store.js", STORE % (json.dumps((ROOT / "frontend/js/api.js").as_uri()), body))
+
+
+def test_check_is_kept_and_updated_in_parts():
+    first, then, gone = check_store("""
+        m.saveCheck({ symptoms: ['thirsty'] }); out.push(m.getCheck());
+        m.saveCheck({ areas: ['eyes'] }); out.push(m.getCheck());
+        m.clearCheck(); out.push(m.getCheck());""")
+    assert first == {"symptoms": ["thirsty"], "areas": [], "sessionId": None, "modules": [], "results": {}}
+    assert (then["symptoms"], then["areas"]) == (["thirsty"], ["eyes"])
+    assert gone is None
+
+
+def test_signing_in_keeps_the_symptoms_but_not_guest_results():
+    kept = check_store("m.saveCheck(full); session.signIn('t', A); out.push(m.getCheck());")[0]
+    assert (kept["symptoms"], kept["areas"]) == (["thirsty"], ["eyes"])
+    assert (kept["sessionId"], kept["modules"], kept["results"]) == (None, [], {})
+
+
+def test_signing_out_erases_the_check():
+    assert check_store("session.signIn('t', A); m.saveCheck(full); session.signOut(); out.push(m.getCheck(), raw());") == [None, None]
+
+
+def test_another_account_never_sees_the_check():
+    assert check_store("session.signIn('t', A); m.saveCheck(full); session.signIn('u', B); out.push(m.getCheck(), raw());") == [None, None]
+
+
+def test_account_changed_in_another_tab_hides_the_check():
+    # The other tab changes who is signed in without this tab hearing about it.
+    assert check_store("session.signIn('t', A); m.saveCheck(full); session.user = B; out.push(m.getCheck(), raw());") == [None, None]
+
+
+def test_confirming_the_same_account_keeps_the_check():
+    kept = check_store("session.signIn('t', A); m.saveCheck(full); session.signIn('t', { ...A }); out.push(m.getCheck());")[0]
+    assert kept["sessionId"] == 7 and kept["results"] == {"eye": {"label": "normal"}}
+
+
+@pytest.mark.parametrize("stored", ["{broken", "null", "[]", "5", '{"symptoms":"x","areas":null,"results":[]}'])
+def test_damaged_storage_is_not_fatal(stored):
+    got = check_store("sessionStorage.setItem('hdx-check', %s); out.push(m.getCheck());" % json.dumps(stored))[0]
+    assert got is None or (got["symptoms"] == [] and got["areas"] == [] and got["results"] == {})
+
+
+# ---------- results inside a check ----------
+def test_headline_says_the_result_in_a_few_words():
+    def tab_result(label, p):
+        return {"label": label, "probabilities": [{"label": "Diabetes", "probability": p}, {"label": "No diabetes", "probability": 1 - p}]}
+    cases = [["diabetes", tab_result("No diabetes", .45)], ["diabetes", tab_result("Diabetes", .61)], ["diabetes", tab_result("No diabetes", .1)],
+             ["hair", {"label": "Psoriasis", "probabilities": [{"label": "Psoriasis", "probability": .9}]}],
+             ["eye", {"label": "normal", "probabilities": [{"label": "normal", "probability": .9}]}]]
+    got = run_js("content.js", "console.log(JSON.stringify(%s.map(([id, r]) => m.headline(id, r))))" % json.dumps(cases))
+    assert got == ["Moderate risk, 45%", "High risk, 61%", "Low risk, 10%", "Most likely: Psoriasis", "Most likely: Normal"]
+
+
+def test_result_is_stored_whole_and_joins_the_list():
+    eye = {"label": "normal", "cam": [[1]], "scan_id": 4,
+           "probabilities": [{"label": k, "probability": p} for k, p in
+                             [("normal", .7), ("glaucoma", .1), ("cataract", .1), ("diabetic_retinopathy", .1)]]}
+    kept = check_store("m.saveCheck({ symptoms: ['thirsty'], modules: ['diabetes'] }); m.addResult('eye', %s); out.push(m.getCheck());"
+                       % json.dumps(eye))[0]
+    assert kept["modules"] == ["diabetes", "eye"]
+    assert kept["results"]["eye"] == {"module": "eye", "label": "normal", "probabilities": eye["probabilities"],
+                                      "headline": "Most likely: Normal", "scan_id": 4}
+
+
+def test_result_without_a_check_is_not_stored():
+    assert check_store("m.addResult('eye', { label: 'normal', probabilities: [{ label: 'normal', probability: 1 }] }); out.push(m.getCheck());") == [None]
+
+
+# ---------- the combined report ----------
+def scan(module, label, **p):
+    return {"module": module, "result": {"label": label, "probabilities": [{"label": k, "probability": v} for k, v in p.items()]}}
+
+
+SUGAR = scan("diabetes", "Diabetes", **{"Diabetes": .89, "No diabetes": .11})
+EYE = scan("eye", "normal", normal=.59, diabetic_retinopathy=.3, glaucoma=.06, cataract=.05)
+SCALP = scan("hair", "Psoriasis", Psoriasis=.9)
+
+
+def report_js(fused, expression):
+    return run_js("lib/report.js", "const f = %s; console.log(JSON.stringify(%s))" % (json.dumps(fused), expression))
+
+
+def test_report_lists_the_most_serious_result_first_and_what_was_not_checked():
+    shown = report_js(fusion.fuse([SCALP, EYE, SUGAR]), "m.sections(f)")
+    assert [s["id"] for s in shown["checked"]] == ["metabolic", "vision", "scalp"]
+    assert [s["id"] for s in shown["missing"]] == ["cardiovascular", "neurological", "skin", "respiratory"]
+
+
+def test_report_shows_a_raised_risk_only_when_the_number_changes():
+    raised = fusion.fuse([SUGAR, EYE])
+    assert report_js(raised, "f.systems.map(m.change).filter(Boolean)") == [{"from": "41%", "to": "55%"}]
+    assert report_js(fusion.fuse([EYE]), "f.systems.map(m.change).filter(Boolean)") == []
+
+
+def test_report_names_the_part_of_the_eye_result_a_link_changed():
+    """A link moves only the retinopathy share, so it must not be shown as the whole eye risk."""
+    (link,) = report_js(fusion.fuse([SUGAR, EYE]), "f.links.map(m.describe)")
+    assert link == {"source": "Blood sugar", "sourceRisk": "89%", "target": "Signs of diabetic retinopathy", "from": "30%", "to": "44%"}
+
+
+def test_report_title_for_every_overall_level():
+    titles = run_js("lib/report.js", "console.log(JSON.stringify(['high', 'moderate', 'low', null].map(m.title)))")
+    assert titles == ["See a doctor soon", "Worth a check-up", "Nothing stands out", "Your report"]
+
+
+def test_report_read_aloud_says_the_numbers_and_the_warning():
+    said = report_js(fusion.fuse([SUGAR, EYE, SCALP]), "m.spoken(f)")
+    for part in ("Blood sugar: high, 89 percent.", "Vision: moderate, 55 percent, raised from 41.", "Scalp: most like Psoriasis.", "not a diagnosis"):
+        assert part in said
+
+
+def test_guest_and_saved_results_combine_to_the_same_report(client):
+    """The browser sends back what it stored; nothing may change on the way."""
+    stored = {s["module"]: {"module": s["module"], "headline": "x", "scan_id": None, **s["result"]} for s in (SUGAR, EYE, SCALP)}
+    body = run_js("lib/report.js", "console.log(JSON.stringify(m.fuseBody(%s)))" % json.dumps(stored))
+    r = client.post("/api/fuse", json=body)
+    assert r.status_code == 200, r.text
+    assert r.json() == fusion.fuse([SUGAR, EYE, SCALP])
+
+
+def test_report_does_not_call_an_unchanged_number_raised():
+    """99% can only go up by a fraction, which would read as "from 99% to 99%"."""
+    heart = scan("heart", "Heart disease", **{"Heart disease": .99, "No heart disease": .01})
+    links = report_js(fusion.fuse([SUGAR, heart]), "f.links.map(m.sentence)")
+    assert links[0] == ["Blood sugar", " at 89% also points to ", "heart and circulation", ", which was already at 99%."]
+    assert links[1] == ["Heart and circulation", " at 99% raised ", "blood sugar", " from 89% to 92%."]

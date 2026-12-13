@@ -27,6 +27,40 @@ export function fill(el, frac) {
   }));
 }
 
+// Rearrange elements and let each one glide from its old place to its new one.
+export function flip(nodes, rearrange) {
+  const before = new Map(nodes.map((n) => [n, n.isConnected && !n.hidden ? n.getBoundingClientRect() : null]));
+  rearrange();
+  if (reduced()) return;
+  for (const n of nodes) {
+    if (n.hidden || !n.isConnected) continue;
+    const a = before.get(n), b = n.getBoundingClientRect();
+    if (!a) { n.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' }); continue; }
+    const dx = a.left - b.left, dy = a.top - b.top;
+    if (dx || dy) n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
+}
+
+// Swap the text of an element with a small vertical slide.
+export function swapText(el, text) {
+  if (el.textContent === text) return;
+  el.textContent = text;
+  if (!reduced()) el.animate([{ opacity: 0, transform: 'translateY(.5em)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.2,1)' });
+}
+
+// Run fn every ms while el is on the page and motion is allowed; stops by itself
+// once el has been shown and then removed.
+export function every(ms, el, fn, allowed = () => !reduced()) {
+  let seen = false;
+  const t = setInterval(() => {
+    if (!el.isConnected) { if (seen) clearInterval(t); return; }
+    seen = true;
+    if (allowed() && document.visibilityState === 'visible') fn();
+  }, ms);
+  setTimeout(() => { if (!seen && !el.isConnected) clearInterval(t); }, 20000);
+  return () => clearInterval(t);
+}
+
 // Stagger children in (used for tiles and result rows).
 export function stagger(nodes, gap = 40) {
   if (reduced()) return;

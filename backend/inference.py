@@ -138,7 +138,7 @@ class Registry:
         out["cam"] = cam
         out["stability"] = self._stability(net, tf, img, classes, out["label"])
         out["gate"] = (dict(gate, expected=mid, forced=force) if gate
-                       else {"unavailable": self.gate.error or "loading"})
+                       else {"unavailable": "The image type check is not available."})
         return out
 
     def _grad_cam(self, net, x):
