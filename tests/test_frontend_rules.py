@@ -270,3 +270,64 @@ def test_unsure_mark_reaches_the_combined_report():
     assert [s.get("unsure") for s in body["scans"]] == [True, None]
     said = run_js("lib/report.js", "console.log(JSON.stringify([m.match({ finding: 'Normal', unsure: true }), m.match({ finding: 'Normal' })]))")
     assert said == ["Not sure, closest match: Normal", "Most likely: Normal"]
+
+
+# ---------- my history ----------
+def past(*scans):
+    """(module, date, risk) or (module, date, risk, extra) as /api/history sends them."""
+    return [{"id": i, "module": m, "created_at": f"{d}T10:30:00+00:00", "risk": r, "label": "Psoriasis",
+             "confidence": .9, "unsure": False, "notes": [], **(x[0] if x else {})}
+            for i, (m, d, r, *x) in enumerate(scans, 1)]
+
+
+def history_js(expression, *data):
+    """Dates are read as in India, wherever the tests run."""
+    args = ", ".join(json.dumps(d) for d in data)
+    return run_js("lib/history.js", f"const f = {expression}; console.log(JSON.stringify(f({args}) ?? null))")
+
+
+RAHUL = past(("heart", "2026-12-02", .22), ("diabetes", "2026-12-02", .68), ("hair", "2026-11-20", None),
+             ("diabetes", "2026-11-08", .60), ("diabetes", "2026-10-03", .52))
+
+
+def test_trend_has_only_scored_scans_oldest_first():
+    assert [p["risk"] for p in history_js("(s) => m.trend(s, 'diabetes')", RAHUL)] == [.52, .60, .68]
+    assert history_js("(s) => m.trend(s, 'hair')", RAHUL) == []
+    assert history_js("(s) => m.trends(s).map((t) => [t.module, t.points.length])", RAHUL) == [["diabetes", 3], ["heart", 1]]
+
+
+def test_last_change_is_said_without_judging():
+    last = "(s) => m.compareLast(m.trend(s, 'diabetes'))"
+    assert history_js(last, RAHUL) == {"from": "60%", "to": "68%", "words": "Up from 60% to 68% since 8 November"}
+    assert history_js(last, RAHUL[:2]) is None and history_js(last, []) is None
+    down = past(("diabetes", "2026-12-02", .41), ("diabetes", "2025-11-08", .60))
+    assert history_js(last, down)["words"] == "Down from 60% to 41% since 8 November 2025"
+    same = past(("diabetes", "2026-12-02", .683), ("diabetes", "2026-11-08", .678))
+    assert history_js(last, same)["words"] == "Same as last time, 68%"
+
+
+def test_two_scans_on_one_day_do_not_say_since_that_day():
+    twice = past(("diabetes", "2026-12-02", .5), ("diabetes", "2026-12-02", .4))
+    twice[0]["created_at"] = "2026-12-02T11:30:00+00:00"
+    assert history_js("(s) => m.compareLast(m.trend(s, 'diabetes'))", twice)["words"] == "Up from 40% to 50% on the same day"
+
+
+def test_timeline_groups_by_month_and_filters():
+    data = {"scans": RAHUL, "reports": [{"id": 1, "created_at": "2026-12-02T10:32:00+00:00", "overall": "high", "notes": []}]}
+    look = "(d, k) => m.timeline(d, k).map((g) => [g.month, g.items.map((i) => i.kind === 'report' ? 'report' : i.module)])"
+    assert history_js(look, data, "all") == [["December 2026", ["report", "heart", "diabetes"]],
+                                             ["November 2026", ["hair", "diabetes"]], ["October 2026", ["diabetes"]]]
+    assert history_js(look, data, "reports") == [["December 2026", ["report"]]]
+    assert history_js(look, data, "heart") == [["December 2026", ["heart"]]]
+    assert history_js(look, {"scans": [], "reports": []}, "all") == []
+
+
+def test_each_past_scan_says_its_answer():
+    rows = past(("diabetes", "2026-12-02", .68), ("hair", "2026-12-02", None), ("xray", "2026-12-02", .58, {"label": "Pneumonia", "unsure": True}))
+    assert history_js("(s) => s.map(m.answer)", rows) == ["High risk, 68%", "Most likely: Psoriasis", "Not sure, closest match: Pneumonia"]
+
+
+def test_saved_readings_use_their_friendly_names():
+    shown = history_js("(i) => m.readings('heart', i)", {"RestingBP": 130, "Sex": "M", "FastingBS": 1, "Oldpeak": 0, "MaxHR": None, "Odd": "x"})
+    assert shown == [["Resting blood pressure", "130 mmHg"], ["Sex", "Male"], ["Fasting blood sugar over 120", "Yes"],
+                     ["ST depression", "0 mm"], ["Max heart rate", "Not given"], ["Odd", "x"]]

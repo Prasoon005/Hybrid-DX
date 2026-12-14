@@ -1,0 +1,96 @@
+/* ---------- my history: one wide line across three levels ---------- */
+.past{display:flex;flex-direction:column;gap:var(--s7)}
+.past-body{display:flex;flex-direction:column;gap:var(--s8)}
+.trend{display:grid;grid-template-columns:230px minmax(0,1fr);gap:var(--s5) var(--s7);align-items:end}
+.trend-names{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 var(--s6);border-bottom:1px solid var(--border-strong)}
+.trend-names button{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0;border:0;background:none;cursor:pointer;
+  font:400 21px/1 var(--display);color:var(--muted);transition:color var(--t-fast)}
+.trend-names button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform 420ms var(--glide)}
+.trend-names button:hover,.trend-names button[aria-pressed="true"]{color:var(--ink)}
+.trend-names button[aria-pressed="true"]::after{transform:none}
+.trend-read{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2);padding-bottom:34px}
+.trend-value{font:400 84px/.95 var(--display);letter-spacing:-.03em}
+.trend-about{font-size:var(--t-lg)}
+.trend-words{margin-top:var(--s3);min-height:3.1em;color:var(--soft-ink)}
+.trend-chart{position:relative;height:320px;cursor:pointer;touch-action:pan-y;border-radius:var(--r-sm)}
+.trend-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.band-high{fill:var(--red-soft)} .band-mod{fill:var(--amber-soft)} .band-low{fill:var(--ok-soft)}
+.trend-art text{font-family:var(--font);font-variant-numeric:tabular-nums}
+.trend-name{font-size:15px;font-weight:600;fill:var(--ink)}
+.trend-range{font-size:13px;fill:var(--muted)}
+.trend-line{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend-line.is-new{stroke-dasharray:1;animation:arc-in 1.1s var(--glide) both}
+.trend-cross{stroke:var(--ink);stroke-width:1;opacity:.35;transition:transform 180ms var(--ease)}
+.trend-dot{fill:var(--ink);stroke:var(--bg);stroke-width:2;transform-box:fill-box;transform-origin:center;transition:transform 180ms var(--ease)}
+/* hollow: the model was not sure of this one */
+.trend-dot.is-unsure{fill:var(--bg);stroke:var(--ink)}
+.trend-doubt{display:block}
+.trend-dot.is-small:not(.is-on){transform:scale(.45)}
+.trend-dot.is-on{transform:scale(1.5)}
+.trend .disclosure{grid-column:1/-1;border-bottom:1px solid var(--border)}
+.numbers{width:100%;max-width:520px;border-collapse:collapse;text-align:left}
+.numbers th,.numbers td{padding:10px var(--s4) 10px 0;border-top:1px solid var(--border);font-weight:400}
+.numbers thead th{border-top:0;color:var(--muted);font-size:var(--t-sm)}
+
+/* ---------- everything saved, by month ---------- */
+.past-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--s8);align-items:start}
+.saved{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s5)}
+.saved > h2{font-size:34px}
+.months{width:100%}
+.month{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--s4);padding-top:var(--s2);border-top:1px solid var(--border-strong)}
+.month + .month{margin-top:var(--s5)}
+.month h3{font-size:20px;line-height:1.25;padding-top:var(--s4);position:sticky;top:80px;align-self:start}
+.month ul,.notes{list-style:none;margin:0;padding:0}
+.month ul > li + li{border-top:1px solid var(--border)}
+.entry{display:grid;grid-template-columns:26px minmax(0,1fr) auto 18px;gap:var(--s4);align-items:center;min-height:72px;padding:10px 0;color:inherit;text-decoration:none}
+.entry > .icon{width:26px;height:26px;stroke-width:1.3;color:var(--accent)}
+.entry > .icon:last-child{width:18px;height:18px;stroke-width:1.6;transition:transform var(--t-base) var(--ease)}
+.entry-text{display:flex;flex-direction:column}
+.entry b{transition:color var(--t-fast)}
+@media (hover:hover){.entry:hover b{color:var(--accent)}.entry:hover > .icon:last-child{transform:translateX(5px)}}
+.notes{display:flex;flex-direction:column;gap:var(--s4)}
+.month .notes{padding:0 0 var(--s4) 42px}
+.month .notes > li{border:0}
+.note-text{font-family:var(--display);font-size:19px;line-height:1.45;max-width:34em;white-space:pre-line;overflow-wrap:anywhere}
+
+/* ---------- your details ---------- */
+.profile{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s4);position:sticky;top:96px;min-width:0}
+.profile h2{font-size:26px;overflow-wrap:anywhere}
+.profile dl,.profile form{width:100%;margin:0}
+.profile dl > div,.reading-list > div{display:flex;justify-content:space-between;gap:var(--s4);padding:10px 0;border-top:1px solid var(--border)}
+.profile dt,.reading-list dt{color:var(--muted)}
+.profile dd,.reading-list dd{margin:0;font-weight:600;text-align:right}
+
+/* ---------- one saved scan ---------- */
+.record{display:flex;flex-direction:column;gap:var(--s7)}
+.record-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px;align-items:start}
+.record-grid h2{font-size:27px}
+.record-grid .answer-label,.record-grid .risk-level{font-size:36px}
+.record-result{gap:var(--s5)}
+.record-picture .skeleton{height:380px;max-width:380px;border-radius:var(--r-card)}
+.reading-list{margin:var(--s4) 0 0;border-bottom:1px solid var(--border)}
+
+@media (max-width:1000px){
+  .trend{grid-template-columns:minmax(0,1fr)}
+  .trend-read{display:grid;grid-template-columns:auto 1fr;gap:0 var(--s4);align-items:end;padding:0}
+  .trend-value{font-size:64px}
+  .trend-words,.trend-read > a{grid-column:1/-1}
+  .trend-words{min-height:0}
+  .past-grid{grid-template-columns:minmax(0,1fr);gap:var(--s7)}
+  .profile{position:static;max-width:420px;width:100%}
+  .record-grid{gap:var(--s6)}
+}
+@media (max-width:760px){
+  .past,.past-body{gap:var(--s6)}
+  .trend-chart{height:260px}
+  .trend-names{gap:0 var(--s5)}
+  .month{grid-template-columns:minmax(0,1fr);gap:0}
+  .month h3{position:static;padding-top:var(--s2)}
+  .entry{gap:var(--s3)}
+  .month .notes{padding-left:38px}
+  .record-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){
+  .trend-line.is-new{animation:none}
+  .trend-dot,.trend-cross,.trend-names button::after,.entry > .icon:last-child{transition:none}
+}

@@ -213,3 +213,9 @@ def test_history_marks_an_unsure_picture(client, db_session, people, token_for):
     save_scan(db_session, people[0], "xray", "image", result("xray", .58))
     row, = client.get("/api/history", headers=token_for(people[0])).json()["scans"]
     assert row["unsure"] is True and row["label"] == "Pneumonia" and row["confidence"] == .58
+
+
+def test_a_saved_scan_says_if_it_was_unsure(client, db_session, people, token_for):
+    """Also for scans saved before the rule existed, so it is worked out when asked."""
+    sid = save_scan(db_session, people[0], "xray", "image", result("xray", .58)).id
+    assert client.get(f"/api/scans/{sid}", headers=token_for(people[0])).json()["unsure"] is True

@@ -1,7 +1,8 @@
-// The signed-in person's latest scans, each a way back into that scan.
+// The signed-in person's latest scans, each opening the saved result.
 import { api, session } from '../api.js';
-import { level, MODULES, pretty } from '../content.js';
-import { h, pct } from './dom.js';
+import { level, MODULES } from '../content.js';
+import { answer } from '../lib/history.js';
+import { h } from './dom.js';
 import { icon } from './icon.js';
 
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
@@ -14,13 +15,13 @@ function ago(iso) {
 export async function recent() {
   if (!session.user || session.user.role !== 'patient') return null;
   let rows;
-  try { rows = await api('/api/scans'); } catch { return null; }
+  try { rows = (await api('/api/history')).scans; } catch { return null; }
   rows = rows.filter((s) => MODULES[s.module]).slice(0, 4);
   if (!rows.length) return null;
   return h('section', { class: 'recent' }, h('h2', {}, 'Your latest scans'), h('ul', {}, rows.map((s) => {
     const c = MODULES[s.module], lv = c.fields && s.risk != null ? level(s.risk) : null;
-    return h('li', {}, h('a', { href: `#/scan/${s.module}` }, icon(c.icon, 24), h('b', {}, c.name),
-      h('span', { class: lv ? `level-${lv.id}` : '' }, lv ? `${lv.name} risk, ${pct(s.risk)}` : pretty((s.result && s.result.label) || 'Result saved')),
+    return h('li', {}, h('a', { href: `#/record/${s.id}` }, icon(c.icon, 24), h('b', {}, c.name),
+      h('span', { class: lv ? `level-${lv.id}` : '' }, answer(s)),
       h('span', { class: 'small muted' }, ago(s.created_at))));
-  })));
+  })), h('a', { href: '#/history' }, 'See your whole history'));
 }

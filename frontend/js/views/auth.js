@@ -97,9 +97,9 @@ function form({ title, sub, fields, submit, alt, onSubmit, ready }) {
   return page;
 }
 
-function done(res, query) {
+function done(res, query, home = () => '/scan') {
   session.signIn(res.token, res.user);
-  const next = query.next && query.next.startsWith('/') && !query.next.startsWith('//') ? query.next : '/scan';
+  const next = query.next && query.next.startsWith('/') && !query.next.startsWith('//') ? query.next : home(res.user);
   go(next);
 }
 
@@ -109,7 +109,8 @@ export function signin({ query }) {
     fields: [field('email', 'Email', { name: 'email', type: 'email', autocomplete: 'email', required: true }),
       field('password', 'Password', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })],
     alt: ['New here? ', h('a', { href: '#/register' }, 'Create an account')],
-    onSubmit: async (d) => done(await api('/api/auth/login', { method: 'POST', json: { email: d.get('email'), password: d.get('password') } }), query)
+    onSubmit: async (d) => done(await api('/api/auth/login', { method: 'POST', json: { email: d.get('email'), password: d.get('password') } }), query,
+      (user) => (user.role === 'patient' ? '/history' : '/scan'))
   });
 }
 

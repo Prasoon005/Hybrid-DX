@@ -65,7 +65,7 @@ let nav, theme;
 function markNav(path) {
   nav.querySelectorAll('a').forEach((a) => {
     const href = a.getAttribute('href').slice(1);
-    const here = !a.dataset.action && (href === '/' ? path === '/' : path.startsWith(href.split('?')[0]) || (href === '/check' && path.startsWith('/report')));
+    const here = !a.dataset.action && (href === '/' ? path === '/' : path.startsWith(href.split('?')[0]) || (href === '/check' && path.startsWith('/report')) || (href === '/history' && path.startsWith('/record')));
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   nav.classList.remove('is-open');
@@ -88,7 +88,8 @@ function buildNav() {
   clear(nav);
   const keys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
   nav.append(h('button', { class: 'find-open', type: 'button', onclick: openFinder, 'aria-label': 'Find a scan' }, icon('search', 17), h('span', { class: 'find-word' }, 'Find a scan'), h('kbd', { 'aria-hidden': 'true' }, keys)),
-    h('a', { href: '#/', class: 'nav-home' }, 'Home'), h('a', { href: '#/check' }, 'Symptom check'), h('a', { href: '#/scan' }, 'Scans'), h('a', { href: '#/about' }, 'How it works'), theme);
+    h('a', { href: '#/', class: 'nav-home' }, 'Home'), h('a', { href: '#/check' }, 'Symptom check'), h('a', { href: '#/scan' }, 'Scans'),
+    session.user?.role === 'patient' ? h('a', { href: '#/history' }, 'My history') : h('a', { href: '#/about' }, 'How it works'), theme);
   if (session.user) {
     nav.append(
       h('span', { class: 'who', title: session.user.email },

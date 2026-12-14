@@ -9,11 +9,12 @@ import { arrow } from '../ui/button.js';
 import { h, pct } from '../ui/dom.js';
 import { reportPdf } from '../ui/download.js';
 import { icon } from '../ui/icon.js';
+import { cannotOpen, message } from '../ui/message.js';
 import { stagger } from '../ui/motion.js';
+import { noteList } from '../ui/notes.js';
 import { disclaimer, readAloud } from '../ui/result.js';
 
 const LEVEL = { high: ['High', 'level-high'], moderate: ['Moderate', 'level-mod'], low: ['Low', 'level-low'] };
-const message = (heading, ...text) => h('div', { class: 'wrap' }, h('div', { class: 'page-intro' }, h('h1', {}, heading), h('p', { class: 'lead' }, text)));
 
 // A guest's report is made from the results kept in this browser and is not stored.
 export async function guestReport() {
@@ -27,12 +28,7 @@ export async function savedReport({ id }) {
   try {
     const report = await api(`/api/reports/${encodeURIComponent(id)}`);
     return renderReport(report.fusion, { report });
-  } catch (e) {
-    if (e.status === 401) return message('Sign in to see this report', h('a', { class: 'btn btn-primary', href: `#/signin?next=${encodeURIComponent(`/report/${id}`)}` }, 'Sign in'));
-    if (e.status === 403) return message('You cannot open this report', 'It belongs to a patient who is not assigned to you.');
-    if (e.status === 404 || e.status === 422) return message('Report not found', h('a', { href: '#/check' }, 'Start a new check'));
-    return message('The report could not be loaded', 'Check your connection and reload the page.');
-  }
+  } catch (e) { return cannotOpen(e, 'report', `/report/${id}`, h('a', { href: '#/check' }, 'Start a new check')); }
 }
 
 export function renderReport(f, { report = null } = {}) {
@@ -46,7 +42,8 @@ export function renderReport(f, { report = null } = {}) {
     h('div', { class: 'check-map' }, map.el),
     h('div', { class: 'check-main' },
       h('div', { class: 'page-intro' },
-        open ? h('a', { class: 'back', href: '#/check/scans' }, icon('arrow-right', 18), 'Your scans') : null,
+        open ? h('a', { class: 'back', href: '#/check/scans' }, icon('arrow-right', 18), 'Your scans')
+          : report && mine ? h('a', { class: 'back', href: '#/history' }, icon('arrow-right', 18), 'Your history') : null,
         h('h1', {}, title(f.overall)),
         h('p', { class: 'lead' }, f.summary),
         report ? h('p', { class: 'small muted' }, [report.patient.name, new Date(report.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })].join(', '),
@@ -58,6 +55,7 @@ export function renderReport(f, { report = null } = {}) {
         const s = f.systems.find((x) => x.id === r.system);
         return h('li', {}, icon(MODULES[s.module].icon, 24), h('p', {}, h('b', {}, s.name), h('br'), r.text));
       }))),
+      report && report.notes.length ? h('section', { class: 'todo' }, h('h2', {}, mine ? 'Notes from your doctor' : 'Notes'), noteList(report.notes)) : null,
       h('details', { class: 'disclosure', open: f.links.length > 0 }, h('summary', {}, 'How this was combined', icon('chevron-down', 18)),
         h('div', { class: 'body stack' }, f.links.length ? [h('ul', { class: 'links' }, f.links.map((l) => link(l, map))),
           h('p', { class: 'small muted' }, 'These links follow known medical relationships. Their strength was set by hand, not learned from data. A link can only raise a risk, never lower it.')]

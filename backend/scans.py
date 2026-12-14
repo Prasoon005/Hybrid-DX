@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from . import config
 from .models_db import CheckSession, DoctorPatient, Event, Scan, User, iso
-from .risk import risk_of
+from .risk import risk_of, unsure
 
 
 def can_view(db: Session, user: User, patient_id: int) -> bool:
@@ -74,4 +74,4 @@ def scan_to_dict(scan: Scan) -> dict:
     return {"id": scan.id, "module": scan.module, "kind": scan.input_kind,
             "created_at": iso(scan.created_at), "result": scan.result, "inputs": scan.inputs,
             "risk": scan.risk, "session_id": scan.session_id, "patient_id": scan.patient_id,
-            "has_image": scan.image_path is not None}
+            "unsure": unsure(scan.module, scan.result), "has_image": scan.image_path is not None}
