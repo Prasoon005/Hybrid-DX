@@ -109,6 +109,11 @@ def modules():
     return registry.modules()
 
 
+@app.get("/api/comparison")
+def comparison():
+    return registry.comparison()
+
+
 @app.get("/api/status")
 def status():
     """Live health for the header status pill."""

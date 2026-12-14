@@ -6,6 +6,7 @@ const pc = (p) => Math.round(p * 100);
 const ORDER = { high: 0, moderate: 1, low: 2 };
 const TITLE = { high: 'See a doctor soon', moderate: 'Worth a check-up', low: 'Nothing stands out' };
 
+export const match = (s) => `${s.unsure ? 'Not sure, closest match' : 'Most likely'}: ${pretty(s.finding)}`;
 export const title = (overall) => TITLE[overall] || 'Your report';
 
 export function sections(f) {
@@ -33,9 +34,9 @@ export function sentence(l) {
 export function spoken(f) {
   const lines = sections(f).checked.map((s) => {
     const c = change(s);
-    return s.level ? `${s.name}: ${s.level}, ${pc(s.p_final)} percent${c ? `, raised from ${pc(s.p_raw)}` : ''}.` : `${s.name}: most like ${pretty(s.finding)}.`;
+    return s.level ? `${s.name}: ${s.level}, ${pc(s.p_final)} percent${c ? `, raised from ${pc(s.p_raw)}` : ''}.` : `${s.name}: ${s.unsure ? 'not sure, closest match' : 'most like'} ${pretty(s.finding)}.`;
   });
   return [f.summary, ...lines, ...f.recommendations.map((r) => r.text), 'This is not a diagnosis. Please see a doctor about any health concern.'].join(' ');
 }
 
-export const fuseBody = (results) => ({ scans: Object.values(results).map(({ module, label, probabilities }) => ({ module, label, probabilities })) });
+export const fuseBody = (results) => ({ scans: Object.values(results).map(({ module, label, probabilities, unsure }) => ({ module, label, probabilities, ...(unsure ? { unsure } : {}) })) });

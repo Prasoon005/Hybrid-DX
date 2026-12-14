@@ -1,0 +1,184 @@
+{
+  "diabetes": {
+    "rows": [
+      {
+        "model": "Logistic regression",
+        "cv_auc_mean": 0.8316,
+        "cv_auc_sd": 0.029,
+        "accuracy": 0.7143,
+        "precision": 0.6087,
+        "recall": 0.5185,
+        "f1": 0.56,
+        "roc_auc": 0.823,
+        "roc_auc_low": 0.7528,
+        "roc_auc_high": 0.8834
+      },
+      {
+        "model": "SVM",
+        "cv_auc_mean": 0.8291,
+        "cv_auc_sd": 0.0272,
+        "accuracy": 0.7532,
+        "precision": 0.66,
+        "recall": 0.6111,
+        "f1": 0.6346,
+        "roc_auc": 0.7922,
+        "roc_auc_low": 0.7156,
+        "roc_auc_high": 0.8605
+      },
+      {
+        "model": "Random forest",
+        "cv_auc_mean": 0.8239,
+        "cv_auc_sd": 0.0203,
+        "accuracy": 0.7532,
+        "precision": 0.66,
+        "recall": 0.6111,
+        "f1": 0.6346,
+        "roc_auc": 0.8121,
+        "roc_auc_low": 0.7356,
+        "roc_auc_high": 0.8761
+      },
+      {
+        "model": "Gradient boosting",
+        "cv_auc_mean": 0.8018,
+        "cv_auc_sd": 0.0313,
+        "accuracy": 0.7532,
+        "precision": 0.6667,
+        "recall": 0.5926,
+        "f1": 0.6275,
+        "roc_auc": 0.8407,
+        "roc_auc_low": 0.7726,
+        "roc_auc_high": 0.9022
+      },
+      {
+        "model": "KNN",
+        "cv_auc_mean": 0.7869,
+        "cv_auc_sd": 0.0125,
+        "accuracy": 0.7013,
+        "precision": 0.5833,
+        "recall": 0.5185,
+        "f1": 0.549,
+        "roc_auc": 0.7405,
+        "roc_auc_low": 0.6552,
+        "roc_auc_high": 0.8162
+      },
+      {
+        "model": "XGBoost",
+        "cv_auc_mean": 0.7695,
+        "cv_auc_sd": 0.0279,
+        "accuracy": 0.7403,
+        "precision": 0.64,
+        "recall": 0.5926,
+        "f1": 0.6154,
+        "roc_auc": 0.8067,
+        "roc_auc_low": 0.7309,
+        "roc_auc_high": 0.8757
+      },
+      {
+        "model": "Decision tree",
+        "cv_auc_mean": 0.6403,
+        "cv_auc_sd": 0.036,
+        "accuracy": 0.7208,
+        "precision": 0.6341,
+        "recall": 0.4815,
+        "f1": 0.5474,
+        "roc_auc": 0.6657,
+        "roc_auc_low": 0.5864,
+        "roc_auc_high": 0.744
+      }
+    ],
+    "train": 614,
+    "test": 154,
+    "live": "Logistic regression"
+  },
+  "heart": {
+    "rows": [
+      {
+        "model": "SVM",
+        "cv_auc_mean": 0.9242,
+        "cv_auc_sd": 0.0269,
+        "accuracy": 0.8967,
+        "precision": 0.8879,
+        "recall": 0.9314,
+        "f1": 0.9091,
+        "roc_auc": 0.9494,
+        "roc_auc_low": 0.9115,
+        "roc_auc_high": 0.9763
+      },
+      {
+        "model": "Random forest",
+        "cv_auc_mean": 0.9237,
+        "cv_auc_sd": 0.0248,
+        "accuracy": 0.9076,
+        "precision": 0.8972,
+        "recall": 0.9412,
+        "f1": 0.9187,
+        "roc_auc": 0.9323,
+        "roc_auc_low": 0.8897,
+        "roc_auc_high": 0.9681
+      },
+      {
+        "model": "XGBoost",
+        "cv_auc_mean": 0.9228,
+        "cv_auc_sd": 0.0157,
+        "accuracy": 0.875,
+        "precision": 0.8911,
+        "recall": 0.8824,
+        "f1": 0.8867,
+        "roc_auc": 0.9291,
+        "roc_auc_low": 0.8878,
+        "roc_auc_high": 0.9625
+      },
+      {
+        "model": "Gradient boosting",
+        "cv_auc_mean": 0.9218,
+        "cv_auc_sd": 0.024,
+        "accuracy": 0.8913,
+        "precision": 0.902,
+        "recall": 0.902,
+        "f1": 0.902,
+        "roc_auc": 0.9305,
+        "roc_auc_low": 0.8894,
+        "roc_auc_high": 0.9667
+      },
+      {
+        "model": "Logistic regression",
+        "cv_auc_mean": 0.9214,
+        "cv_auc_sd": 0.033,
+        "accuracy": 0.8859,
+        "precision": 0.8716,
+        "recall": 0.9314,
+        "f1": 0.9005,
+        "roc_auc": 0.9299,
+        "roc_auc_low": 0.8907,
+        "roc_auc_high": 0.9631
+      },
+      {
+        "model": "KNN",
+        "cv_auc_mean": 0.903,
+        "cv_auc_sd": 0.0215,
+        "accuracy": 0.8967,
+        "precision": 0.9109,
+        "recall": 0.902,
+        "f1": 0.9064,
+        "roc_auc": 0.9431,
+        "roc_auc_low": 0.9051,
+        "roc_auc_high": 0.9735
+      },
+      {
+        "model": "Decision tree",
+        "cv_auc_mean": 0.8041,
+        "cv_auc_sd": 0.0291,
+        "accuracy": 0.7935,
+        "precision": 0.8137,
+        "recall": 0.8137,
+        "f1": 0.8137,
+        "roc_auc": 0.791,
+        "roc_auc_low": 0.7275,
+        "roc_auc_high": 0.8485
+      }
+    ],
+    "train": 734,
+    "test": 184,
+    "live": "Random forest"
+  }
+}

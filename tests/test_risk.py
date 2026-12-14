@@ -1,6 +1,6 @@
 import pytest
 
-from backend.risk import REQUIRED, level_of, risk_of
+from backend.risk import REQUIRED, level_of, risk_of, unsure
 
 
 def res(**probs):
@@ -60,3 +60,23 @@ def test_required_labels_exist_in_the_real_models():
         for name, key in ((f"{module}.metrics.json", "classes"), (f"{module}.schema.json", "labels")):
             if (models / name).exists():
                 assert set(labels) <= set(json.loads((models / name).read_text())[key])
+
+
+# ---------- when an image answer is too close to call ----------
+def picture(p, agree=5, **extra):
+    return {"label": "Pneumonia", "confidence": p, "stability": {"agree": agree, "total": 5},
+            "probabilities": [{"label": "Pneumonia", "probability": p}, {"label": "Normal", "probability": 1 - p}], **extra}
+
+
+@pytest.mark.parametrize("result, want", [
+    (picture(.58), True), (picture(.699), True), (picture(.70), False), (picture(.99), False),
+    (picture(.99, agree=4), False), (picture(.99, agree=3), True),          # small changes flip it too often
+    (picture(.58, stability={}), True), (picture(.99, stability=None), False),
+    (picture(.99, unsure=True), True),                                      # a guest's browser sends only this
+])
+def test_unsure_image_results(result, want):
+    assert unsure("xray", result) is want
+
+
+def test_a_risk_from_readings_is_never_called_unsure():
+    assert unsure("diabetes", {"confidence": .52, "probabilities": [{"label": "Diabetes", "probability": .52}]}) is False

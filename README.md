@@ -131,6 +131,10 @@ image, or override the check.
 
 ---
 
+An image answer is marked **not sure** when the model gives it less than 70%, or when two or more of five
+slightly changed copies of the picture get a different answer. The scan, the combined report and the PDF all say
+so. The 70% limit was chosen by hand.
+
 ### Skin
 
 Classifies a dermatoscopic image of a single lesion into seven categories: actinic keratosis,
@@ -545,6 +549,7 @@ The OpenAPI description is served at `/openapi.json`.
 | Method | Endpoint                           | Description                                                                             |
 |--------|------------------------------------|-----------------------------------------------------------------------------------------|
 | GET    | `/api/modules`                     | Available modules, readiness, input fields and test metrics                             |
+| GET    | `/api/comparison`                  | Results of the model comparison                                                         |
 | GET    | `/api/status`                      | Service health, model readiness and uptime                                              |
 | POST   | `/api/predict/image/{module_id}`   | Image classification (multipart field `file`); `?force=true` skips the image-type check |
 | POST   | `/api/predict/tabular/{module_id}` | Risk prediction from a JSON object of field values                                      |
@@ -584,6 +589,35 @@ python training/train_tabular.py --csv heart.csv --target HeartDisease --name he
 
 Models must be trained with the scikit-learn version pinned in `backend/requirements.txt`;
 serialized estimators are not portable across versions.
+
+#### Comparison of seven algorithms
+
+```bash
+pip install -r training/requirements.txt
+python training/compare_tabular.py --diabetes diabetes.csv --heart heart.csv
+```
+
+ROC AUC, higher is better. "Training" is the average of 5-fold cross-validation on the training patients. "Test" is
+on patients kept aside, with a 95% range from 1,000 bootstrap samples. Bold marks the model the website uses.
+
+| Algorithm | Diabetes, training | Diabetes, test | Heart, training | Heart, test |
+|-----------|:------------------:|:--------------:|:---------------:|:-----------:|
+| Logistic regression | **0.832** | 0.82 (0.75 to 0.88) | 0.921 | 0.93 (0.89 to 0.96) |
+| SVM | 0.829 | 0.79 (0.72 to 0.86) | 0.924 | 0.95 (0.91 to 0.98) |
+| Random forest | 0.824 | 0.81 (0.74 to 0.88) | **0.924** | 0.93 (0.89 to 0.97) |
+| Gradient boosting | 0.802 | 0.84 (0.77 to 0.90) | 0.922 | 0.93 (0.89 to 0.97) |
+| XGBoost | 0.769 | 0.81 (0.73 to 0.88) | 0.923 | 0.93 (0.89 to 0.96) |
+| KNN | 0.787 | 0.74 (0.66 to 0.82) | 0.903 | 0.94 (0.91 to 0.97) |
+| Decision tree | 0.640 | 0.67 (0.59 to 0.74) | 0.804 | 0.79 (0.73 to 0.85) |
+
+On both diseases the leading algorithms are too close to separate with test sets of 154 and 184 patients. Only the
+single decision tree, and KNN on diabetes training data, are clearly behind. The models in use were chosen on the
+training score, before the test patients were looked at.
+
+At the usual 50% cut-off the diabetes model finds only 28 of 54 test patients with diabetes. The website also flags
+risks from 30% as Moderate. At that level it finds 44 of 54, and wrongly flags 30 of 100 healthy people.
+
+ROC curves: [diabetes](docs/figures/roc-diabetes.png), [heart](docs/figures/roc-heart.png).
 
 ### Image models
 

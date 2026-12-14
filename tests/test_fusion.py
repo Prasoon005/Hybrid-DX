@@ -185,3 +185,9 @@ def test_summary_reads_clearly_when_a_name_contains_and():
     both = [{"module": m, "result": {"label": l, "probabilities": [{"label": l, "probability": 0.9}]}}
             for m, l in (("diabetes", "Diabetes"), ("heart", "Heart disease"))]
     assert fuse(both)["summary"].startswith("Blood sugar, and heart and circulation need attention.")
+
+
+def test_a_close_call_is_marked_but_keeps_its_risk():
+    systems = by_id(fuse([scan("xray", .58), scan("brain", .95), scan("diabetes", .55)]))
+    assert systems["respiratory"]["unsure"] is True and near(.58) == systems["respiratory"]["p_final"]
+    assert "unsure" not in systems["neurological"] and "unsure" not in systems["metabolic"]

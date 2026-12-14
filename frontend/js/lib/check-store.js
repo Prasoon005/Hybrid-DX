@@ -40,7 +40,7 @@ export function addResult(module, r) {
   if (!check) return;
   saveCheck({ modules: [...new Set([...check.modules, module])], results: { ...check.results, [module]: {
     module, label: r.label, probabilities: r.probabilities.map((p) => ({ label: p.label, probability: p.probability })),
-    headline: headline(module, r), scan_id: r.scan_id || null } } });
+    headline: headline(module, r), scan_id: r.scan_id || null, ...(r.unsure ? { unsure: true } : {}) } } });
 }
 
 session.onChange(getCheck);             // settle it the moment someone signs in or out

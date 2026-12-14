@@ -10,7 +10,7 @@ A link can only raise a risk. A reassuring result never hides a warning.
 """
 import math
 
-from .risk import level_of, probability, risk_of
+from .risk import level_of, probability, risk_of, unsure
 
 SYSTEMS = [  # id, module, name, what to ask a doctor for
     ("metabolic", "diabetes", "Blood sugar", "ask for an HbA1c or fasting glucose test"),
@@ -116,6 +116,8 @@ def fuse(scans: list[dict]) -> dict:
                         "p_raw": raw.get(sid), "p_final": final.get(sid), "level": level_of(final.get(sid)),
                         "finding": scan["result"]["label"] if scan else None,
                         "scan_id": scan.get("scan_id") if scan else None})
+        if scan and unsure(module, scan["result"]):
+            systems[-1]["unsure"] = True
 
     checked = [s for s in systems if s["checked"]]
     levels = [s["level"] for s in checked if s["level"]]

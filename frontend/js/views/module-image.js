@@ -1,7 +1,7 @@
 // Image modules: pick a photo, check it, analyse, show the answer.
 import { go } from '../app.js';
 import { api } from '../api.js';
-import { MODULES, pretty, rightScan } from '../content.js';
+import { MODULES, pretty, rightScan, whyUnsure } from '../content.js';
 import { arrow } from '../ui/button.js';
 import { clear, h, pct } from '../ui/dom.js';
 import { scanPdf } from '../ui/download.js';
@@ -119,19 +119,21 @@ export function mountImage(frame) {
   }
 
   function show(r, ms) {
-    const top = r.probabilities[0];
+    const top = r.probabilities[0], doubt = whyUnsure(r);
     const stab = r.stability && r.stability.total ? r.stability : null;
     clear(result).append(
       h('div', { class: 'answer' },
-        h('p', { class: 'small muted' }, 'Most likely'),
+        h('p', { class: 'small muted' }, doubt ? 'Not sure, closest match' : 'Most likely'),
         h('h2', { class: 'answer-label' }, pretty(top.label)),
         h('div', { class: 'answer-stats' },
           h('div', {}, bigNumber(top.probability * 100), h('span', { class: 'xs muted' }, 'confidence')),
           stab ? h('div', {}, h('span', { class: 'big num' }, `${stab.agree}/${stab.total}`), h('span', { class: 'xs muted' }, 'views agree')) : null)),
+      doubt ? h('p', { class: 'notice warn' }, icon('alert', 18), h('span', {}, h('b', {}, 'The model is not sure about this picture. '), doubt,
+        ' Do not rely on this answer. Try the original picture file, not a screenshot, or show the picture to a doctor.')) : null,
       ranking(r.probabilities, 3),
       h('p', { class: 'small muted' }, `Answered in ${(ms / 1000).toFixed(1)} seconds.`),
-      h('div', { class: 'row wrap-row' }, readAloud(`The most likely result is ${pretty(top.label)}, with ${Math.round(top.probability * 100)} percent confidence. ${stab ? `${stab.agree} of ${stab.total} changed versions of the image gave the same answer.` : ''} This is not a diagnosis. Please see a doctor about any health concern.`),
-        copyButton(`Hybrid DX, ${MODULES[mod.id].name} scan: ${pretty(top.label)}, ${(top.probability * 100).toFixed(1)}% confidence. Not a diagnosis.`), scanPdf(r.scan_id)),
+      h('div', { class: 'row wrap-row' }, readAloud(`${doubt ? 'The model is not sure about this picture. The closest match' : 'The most likely result'} is ${pretty(top.label)}, with ${Math.round(top.probability * 100)} percent confidence. ${stab ? `${stab.agree} of ${stab.total} changed versions of the image gave the same answer.` : ''} This is not a diagnosis. Please see a doctor about any health concern.`),
+        copyButton(`Hybrid DX, ${MODULES[mod.id].name} scan: ${pretty(top.label)}, ${(top.probability * 100).toFixed(1)}% confidence. ${doubt ? 'The model was not sure. ' : ''}Not a diagnosis.`), scanPdf(r.scan_id)),
       top.label === 'diabetic_retinopathy' ? nextScans(mod.id, frame.ready, frame.base) : null,
       frame.kept(r),
       disclaimer());

@@ -1,9 +1,9 @@
 // The combined report: one answer first, then each part of the body, then why.
 import { api, session } from '../api.js';
 import { go } from '../app.js';
-import { MODULES, pretty } from '../content.js';
+import { MODULES } from '../content.js';
 import { clearCheck, getCheck } from '../lib/check-store.js';
-import { change, fuseBody, sections, sentence, spoken, title } from '../lib/report.js';
+import { change, fuseBody, match, sections, sentence, spoken, title } from '../lib/report.js';
 import { bodyReport } from '../ui/bodymap.js';
 import { arrow } from '../ui/button.js';
 import { h, pct } from '../ui/dom.js';
@@ -78,7 +78,7 @@ function row(s, f, map) {
   const el = h('li', { class: 'system' },
     h('span', { class: 'tile-mark' }, icon(MODULES[s.module].icon, 30)),
     h('div', { class: 'system-text' }, h('h2', {}, s.name),
-      MODULES[s.module].fields ? null : h('p', { class: 'small muted' }, `Most likely: ${pretty(s.finding)}`),
+      MODULES[s.module].fields ? null : h('p', { class: 'small muted' }, match(s)),
       c ? h('p', { class: 'small' }, `Raised from ${c.from} to ${c.to} by the ${from.join(' and ')} result.`) : null),
     h('div', { class: `system-risk ${tone}` },
       s.level ? h('p', {}, h('b', {}, word), h('span', { class: 'num' }, c ? [h('s', {}, c.from), ` ${c.to}`] : pct(s.p_final))) : h('p', {}, h('b', {}, 'No risk score')),

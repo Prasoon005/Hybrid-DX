@@ -227,3 +227,10 @@ def test_only_the_patient_changes_a_check(client, db_session, patient, make_user
     assert change(client, sid, token_for(doctor)).status_code == 403
     assert change(client, 999, token_for(patient)).status_code == 404
     assert change(client, sid, token_for(patient), symptoms=["nope"]).status_code == 422
+
+
+def test_guest_report_keeps_the_unsure_mark(client):
+    r = client.post("/api/fuse", json={"scans": [item("xray", .95, unsure=True), item("brain", .95)]})
+    assert r.status_code == 200
+    marks = {s["module"]: s.get("unsure") for s in r.json()["systems"] if s["checked"]}
+    assert marks == {"xray": True, "brain": None}

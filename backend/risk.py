@@ -19,6 +19,21 @@ REQUIRED = {
 }
 
 
+SURE_FROM = 0.70         # an image answer below this is too close to call
+READINGS = ("diabetes", "heart")
+
+
+def unsure(module: str, result: dict) -> bool:
+    """Is this image answer too weak to stand on its own? Either the model gives it
+    less than 70%, or small changes to the picture flip it two times in five.
+    Risks from readings already say how likely they are, so they are never unsure."""
+    if module in READINGS:
+        return False
+    tries = result.get("stability") or {}
+    top = max((p["probability"] for p in result.get("probabilities", [])), default=1.0)
+    return bool(result.get("unsure")) or top < SURE_FROM or tries.get("agree", 0) < tries.get("total", 0) - 1
+
+
 def level_of(p: float | None) -> str | None:
     if p is None:
         return None

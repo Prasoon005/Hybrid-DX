@@ -64,3 +64,26 @@ def test_notebooks_are_valid_and_match_the_site(name, words):
     assert all(not c.get("outputs") for c in nb["cells"])
     for word in words:
         assert word in "\n".join(code)
+
+
+# ---------- the comparison of seven algorithms ----------
+def made_up_table(n=200):
+    import numpy as np
+    import pandas as pd
+    rng = np.random.default_rng(0)
+    x, sex = rng.normal(size=n), rng.choice(["F", "M"], size=n)
+    return pd.DataFrame({"Reading": x, "Other": rng.normal(size=n), "Sex": sex,
+                         "Target": (x + (sex == "M") * .5 + rng.normal(size=n) > 0).astype(int)})
+
+
+def test_compare_ranks_seven_models():
+    pytest.importorskip("xgboost")
+    from training.compare_tabular import compare
+    rows, curves = compare(made_up_table(), "Target")
+    assert {r["model"] for r in rows} == {"Logistic regression", "KNN", "SVM", "Decision tree", "Random forest",
+                                         "Gradient boosting", "XGBoost"} == set(curves)
+    assert [r["cv_auc_mean"] for r in rows] == sorted((r["cv_auc_mean"] for r in rows), reverse=True)
+    for r in rows:
+        assert all(0 <= v <= 1 for k, v in r.items() if k != "model"), r
+        assert r["roc_auc_low"] <= r["roc_auc"] <= r["roc_auc_high"]
+    assert compare(made_up_table(), "Target")[0] == rows          # the same answer every time

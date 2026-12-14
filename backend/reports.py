@@ -21,7 +21,7 @@ from reportlab.platypus import (Flowable, HRFlowable, Image, KeepTogether, Parag
                                 Spacer, Table, TableStyle)
 
 from .models_db import CheckSession, Report, Scan, User
-from .risk import level_of
+from .risk import level_of, unsure
 from .routing import catalogue
 
 DISCLAIMER = ("This is a student research project, not a medical device. Results can be wrong. "
@@ -88,6 +88,10 @@ def _name(user: User) -> str:
 
 def pretty(label: str) -> str:
     return PRETTY.get(label, label)
+
+
+def _match(label: str, not_sure: bool) -> str:
+    return f"{'Not sure, closest match' if not_sure else 'Most likely'}: {_text(pretty(label))}"
 
 
 def _percent(p: float) -> str:
@@ -256,7 +260,9 @@ def scan_pdf(scan: Scan, patient: User, image: bytes | None) -> bytes:
         story.append(Paragraph(f"{level.capitalize()} risk, {_percent(scan.risk)}",
                                ParagraphStyle("answer", H1, textColor=TONES[level])))
     else:
-        story.append(Paragraph(f"Most likely: {_text(pretty(result.get('label', 'Not known')))}", H1))
+        story.append(Paragraph(_match(result.get("label", "Not known"), unsure(scan.module, result)), H1))
+        if unsure(scan.module, result):
+            story.append(Paragraph("The model is not sure about this picture. Do not rely on this answer.", BODY))
     if tabular:
         story += [Paragraph("Readings", H2), *_readings(scan.module, scan.inputs)]
     else:
@@ -275,7 +281,7 @@ def scan_pdf(scan: Scan, patient: User, image: bytes | None) -> bytes:
 def _system_row(s: dict) -> list:
     name = [Paragraph(_text(s["name"]), BOLD)]
     if s["module"] not in FIELDS:
-        name.append(Paragraph(f"Most likely: {_text(pretty(s['finding']))}", SMALL))
+        name.append(Paragraph(_match(s["finding"], s.get("unsure", False)), SMALL))
     if s["level"] is None:
         return [name, Paragraph("No risk score", SMALL), "", ""]
     before, after = _percent(s["p_raw"]), _percent(s["p_final"])

@@ -166,9 +166,15 @@ export const pretty = (label) => PRETTY[label] || label;
 
 // One line for a finished scan: "Moderate risk, 45%" or "Most likely: Psoriasis".
 export function headline(id, result) {
-  if (!MODULES[id].fields) return `Most likely: ${pretty(result.label)}`;
+  if (!MODULES[id].fields) return `${result.unsure ? 'Not sure, closest match' : 'Most likely'}: ${pretty(result.label)}`;
   const p = result.probabilities.filter((x) => !CLEAR.has(x.label)).reduce((sum, x) => sum + x.probability, 0);
   return `${level(p).name} risk, ${Math.round(p * 100)}%`;
+}
+
+// Why the server marked a picture's answer as unsure (the rule is in backend/risk.py).
+export function whyUnsure(r) {
+  if (!r.unsure) return null;
+  return r.confidence < 0.7 ? `It is only ${Math.round(r.confidence * 100)}% confident.` : 'Its answer changed when the picture was altered slightly.';
 }
 
 export function level(p) {

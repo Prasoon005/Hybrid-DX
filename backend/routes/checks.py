@@ -61,6 +61,7 @@ class ScanIn(Strict):
     module: Module
     label: str = Field(max_length=60)
     probabilities: list[Probability] = Field(min_length=1, max_length=12)
+    unsure: bool = False
 
     @model_validator(mode="after")
     def complete(self):
@@ -91,7 +92,7 @@ def route(body: RouteIn, request: Request):
 
 @router.post("/fuse")
 def fuse_guest(body: FuseIn):
-    return fuse([{"module": s.module, "result": s.model_dump(include={"label", "probabilities"})}
+    return fuse([{"module": s.module, "result": s.model_dump(include={"label", "probabilities", "unsure"})}
                  for s in body.scans])
 
 

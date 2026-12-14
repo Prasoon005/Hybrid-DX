@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 
 from .gate import NAMES, Gate
+from .risk import unsure
 
 DISCLAIMER = ("This is a student research project, not a medical device. "
               "Results can be wrong. See a doctor for any health concern.")
@@ -87,6 +88,16 @@ class Registry:
             out.append(item)
         return out
 
+    def comparison(self):
+        """Results of the comparison study, or None for a part that has not been run."""
+        def read(kind):
+            try:
+                found = json.loads((self.dir / f"comparison.{kind}.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return None
+            return found if isinstance(found, dict) else None
+        return {"tabular": read("tabular"), "image": read("image")}
+
     def _check(self, mid, kind):
         if mid not in self.meta or self.meta[mid]["type"] != kind:
             raise BadInput(f"'{mid}' is not a {kind} module.")
@@ -139,6 +150,7 @@ class Registry:
         out = self._result(classes, probs)
         out["cam"] = cam
         out["stability"] = self._stability(net, tf, img, classes, out["label"])
+        out["unsure"] = unsure(mid, out)
         out["gate"] = (dict(gate, expected=mid, forced=force) if gate
                        else {"unavailable": "The image type check is not available."})
         return out

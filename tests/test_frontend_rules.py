@@ -252,3 +252,21 @@ def test_a_wrong_picture_only_leads_to_a_scan_that_can_run():
       const ready = new Set(['skin', 'brain']);
       console.log(JSON.stringify([m.rightScan('brain', ready), m.rightScan('xray', ready), m.rightScan('other', ready)]));""")
     assert out == ["brain", None, None]
+
+
+# ---------- a picture the model is not sure about ----------
+def test_unsure_results_say_so_and_why():
+    out = run_js("content.js", """
+      const r = (confidence, agree, unsure) => ({ label: 'Pneumonia', confidence, unsure, stability: { agree, total: 5 }, probabilities: [] });
+      console.log(JSON.stringify([m.headline('xray', r(.58, 4, true)), m.headline('xray', r(.95, 5, false)),
+        m.whyUnsure(r(.58, 4, true)), m.whyUnsure(r(.95, 2, true)), m.whyUnsure(r(.95, 5, false)), m.whyUnsure(r(.95, 5))]));""")
+    assert out == ["Not sure, closest match: Pneumonia", "Most likely: Pneumonia",
+                   "It is only 58% confident.", "Its answer changed when the picture was altered slightly.", None, None]
+
+
+def test_unsure_mark_reaches_the_combined_report():
+    body = run_js("lib/report.js", """console.log(JSON.stringify(m.fuseBody({
+      xray: { module: 'xray', label: 'Normal', probabilities: [], unsure: true }, skin: { module: 'skin', label: 'Melanoma', probabilities: [] } })))""")
+    assert [s.get("unsure") for s in body["scans"]] == [True, None]
+    said = run_js("lib/report.js", "console.log(JSON.stringify([m.match({ finding: 'Normal', unsure: true }), m.match({ finding: 'Normal' })]))")
+    assert said == ["Not sure, closest match: Normal", "Most likely: Normal"]

@@ -209,3 +209,13 @@ def test_pdf_explains_links_like_the_site():
     f = fusion.fuse([{"module": m, "result": result(m, p, q)} for m, p, q in (("diabetes", .89, 0), ("heart", .99, 0), ("eye", .41, .3))])
     site = run_js("lib/report.js", "const f = %s; console.log(JSON.stringify([f.links.map((l) => m.sentence(l).join('')), ['high', 'moderate', 'low', null].map(m.title)]))" % json.dumps(f))
     assert site == [[reports.link_sentence(x) for x in f["links"]], [reports.TITLES.get(x, "Your report") for x in ("high", "moderate", "low", None)]]
+
+
+def test_pdfs_say_when_the_model_was_not_sure(client, db_session, patient, token_for):
+    scan = save_scan(db_session, patient, "xray", "image", result("xray", .58), image=photo())
+    said = text(read(client.get(f"/api/scans/{scan.id}/pdf", headers=token_for(patient))))
+    assert "Not sure, closest match: Pneumonia" in said and "Most likely" not in said
+    made = make_report(client, db_session, patient, token_for(patient), ("xray", .58, 0))
+    rid = made["id"] if isinstance(made, dict) else made
+    said = text(read(client.get(f"/api/reports/{rid}/pdf", headers=token_for(patient))))
+    assert "Not sure, closest match: Pneumonia" in said
