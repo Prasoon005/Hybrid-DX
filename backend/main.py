@@ -24,6 +24,7 @@ from .db import get_db
 from .models_db import CheckSession, User
 from .routes import auth as auth_routes
 from .routes import checks as check_routes
+from .routes import people as people_routes
 from .routes import scans as scan_routes
 from .scans import log_event, save_scan
 from .security import SecurityHeaders, check_image, check_values
@@ -52,6 +53,7 @@ app.state.registry = registry
 app.include_router(auth_routes.router)
 app.include_router(scan_routes.router)
 app.include_router(check_routes.router)
+app.include_router(people_routes.router)
 app.add_middleware(SecurityHeaders)
 # Same-origin by default. Other sites may call the API only if listed here.
 _origins = [o.strip() for o in os.environ.get("HDX_CORS_ORIGINS", "").split(",") if o.strip()]
@@ -66,6 +68,12 @@ async def hide_errors(request: Request, exc: Exception):
     """Never show stack traces or file paths to the browser."""
     log.exception("Unhandled error on %s", request.url.path)
     return JSONResponse({"detail": "Something went wrong."}, status_code=500)
+
+
+@app.exception_handler(OverflowError)
+async def id_too_large(request: Request, exc: OverflowError):
+    """An id too long for the database cannot belong to anything."""
+    return JSONResponse({"detail": "Not found."}, status_code=404)
 
 
 @app.exception_handler(RequestValidationError)

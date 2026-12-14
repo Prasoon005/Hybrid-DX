@@ -454,10 +454,11 @@ backend/
   risk.py             One risk number per module
   routing.py          Which scans fit the chosen symptoms (table in symptoms.json)
   fusion.py           Combines several results into one report
+  history.py          A patient's past scans and reports with their notes
   reports.py          PDF reports for a scan and for a whole check
   security.py         Security headers, request limits, login rate limiting
   seed.py             Demo accounts created on first start
-  routes/             Account, scan, check and report endpoints
+  routes/             Account, scan, check, report, history and doctor endpoints
   requirements.txt    Pinned Python dependencies
 frontend/
   index.html          Single-page app shell
@@ -509,7 +510,7 @@ Created automatically the first time the app starts with an empty database.
 | Role    | Email                   | Password  | Notes |
 |---------|-------------------------|-----------|-------|
 | Doctor  | `doctor@hybriddx.test`  | `demo12345` | Dr. Meera Iyer, assigned to both patients |
-| Patient | `rahul@hybriddx.test`   | `demo12345` | Has a few months of diabetes and heart history |
+| Patient | `rahul@hybriddx.test`   | `demo12345` | Has a few months of diabetes and heart history, one combined report and a doctor's note |
 | Patient | `ananya@hybriddx.test`  | `demo12345` | Has heart history |
 | Admin   | `admin@hybriddx.test`   | see below | |
 
@@ -557,9 +558,15 @@ The OpenAPI description is served at `/openapi.json`.
 | POST   | `/api/auth/register`               | Create a patient account                                                                |
 | POST   | `/api/auth/login`                  | Sign in; returns a token (rate limited after repeated failures)                         |
 | GET    | `/api/auth/me`                     | The signed-in user                                                                      |
+| PATCH  | `/api/auth/me`                     | Change your own name, sex or birth year; nothing else                                   |
 | GET    | `/api/scans`                       | Your saved scans (doctors: an assigned patient's, with `?patient_id=`)                  |
 | GET    | `/api/scans/{id}`, `/api/scans/{id}/image` | One saved scan and its image, only for its owner, their doctor or an admin      |
 | GET    | `/api/scans/{id}/pdf`              | The same scan as a PDF report                                                           |
+| GET    | `/api/scans/{id}/notes`            | Notes a doctor left on a scan                                                           |
+| GET    | `/api/history`                     | Your scans and reports with your doctor's notes, newest first (patients)                |
+| GET    | `/api/doctor/patients`             | The patients assigned to you, with their latest report (doctors)                        |
+| GET    | `/api/doctor/patients/{id}`        | One assigned patient's history (doctors)                                                |
+| POST   | `/api/notes`                       | Leave a note on an assigned patient's report or scan (doctors)                          |
 | GET    | `/api/symptoms`                    | The symptom list with its weights                                                       |
 | POST   | `/api/route`                       | Suggested scans for a list of symptoms                                                  |
 | POST   | `/api/fuse`                        | Combine a guest's results; nothing is stored                                            |

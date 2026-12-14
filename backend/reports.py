@@ -20,7 +20,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import (Flowable, HRFlowable, Image, KeepTogether, Paragraph, SimpleDocTemplate,
                                 Spacer, Table, TableStyle)
 
-from .models_db import CheckSession, Report, Scan, User
+from .models_db import CheckSession, Note, Report, Scan, User
 from .risk import level_of, unsure
 from .routing import catalogue
 
@@ -252,7 +252,15 @@ def _readings(module: str, inputs: dict | None) -> list:
     return [_table(rows, [WIDTH * .29, WIDTH * .21] * 2)]
 
 
-def scan_pdf(scan: Scan, patient: User, image: bytes | None) -> bytes:
+def _notes(notes) -> list:
+    """notes: (note, doctor) pairs, oldest first."""
+    story = [Paragraph("Notes from your doctor", H2)] if notes else []
+    for note, doctor in notes:      # plain paragraphs, so a long note can run over pages
+        story += [Paragraph(f"{_text(_name(doctor))}, {_date(note.created_at)}", SMALL), Paragraph(_text(note.text), BODY), Spacer(1, 8)]
+    return story
+
+
+def scan_pdf(scan: Scan, patient: User, image: bytes | None, notes: list[tuple[Note, User]] = ()) -> bytes:
     tabular, result = scan.input_kind == "tabular", scan.result
     story = [Paragraph(f"{_text(MODULES.get(scan.module, scan.module))} scan", SMALL)]
     if tabular and scan.risk is not None:
@@ -273,6 +281,7 @@ def scan_pdf(scan: Scan, patient: User, image: bytes | None) -> bytes:
     if rows:
         story.append(KeepTogether([Paragraph("How sure the model was", H2),
                                    _table(rows, [WIDTH - 90 * mm, 66 * mm, 24 * mm])]))
+    story += _notes(notes)
     return _build("Scan report", f"HDX-S-{scan.id:04d}", scan.created_at, patient, story)
 
 
@@ -291,8 +300,7 @@ def _system_row(s: dict) -> list:
     return [name, Paragraph(s["level"].capitalize(), tone), _Bar(s["p_raw"], s["p_final"], TONES[s["level"]]), Paragraph(after, tone)]
 
 
-def report_pdf(report: Report, patient: User, session: CheckSession, notes: list[tuple[User, str, datetime]]) -> bytes:
-    """notes: (doctor, text, date), oldest first."""
+def report_pdf(report: Report, patient: User, session: CheckSession, notes: list[tuple[Note, User]] = ()) -> bytes:
     f = report.fusion
     checked = sorted((s for s in f["systems"] if s["checked"]), key=lambda s: (ORDER.get(s["level"], 3), -(s["p_final"] or 0)))
     missing = [s["name"] for s in f["systems"] if not s["checked"]]
@@ -315,8 +323,5 @@ def report_pdf(report: Report, patient: User, session: CheckSession, notes: list
                            "A link can only raise a risk, never lower it." if links else "No results affected each other.", SMALL))
     story.append(KeepTogether([Paragraph("How this was combined", H2), *links]))
 
-    if notes:
-        story.append(Paragraph("Notes from your doctor", H2))
-        for doctor, words, when in notes:      # plain paragraphs, so a long note can run over pages
-            story += [Paragraph(f"{_text(_name(doctor))}, {_date(when)}", SMALL), Paragraph(_text(words), BODY), Spacer(1, 8)]
+    story += _notes(notes)
     return _build("Combined health report", f"HDX-R-{report.id:04d}", report.created_at, patient, story)

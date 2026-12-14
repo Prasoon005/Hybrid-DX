@@ -14,6 +14,7 @@ from .. import reports
 from ..auth import current_user, require_role
 from ..db import get_db
 from ..fusion import fuse
+from ..history import note_to_dict, notes_for
 from ..models_db import CheckSession, Note, Report, Scan, User, iso
 from ..risk import REQUIRED
 from ..routing import AREAS, SYMPTOM_IDS, catalogue, rank
@@ -126,7 +127,8 @@ def report_to_dict(db: Session, report: Report) -> dict:
             "patient": {"id": patient.id, "name": patient.name, "sex": patient.sex,
                         "birth_year": patient.birth_year},
             "symptoms": [s["text"] for s in catalogue() if s["id"] in session.symptoms],
-            "fusion": report.fusion}
+            "fusion": report.fusion,
+            "notes": [note_to_dict(*row) for row in notes_for(db, Note.report_id == report.id)]}
 
 
 @router.post("/sessions", status_code=201)
@@ -191,7 +193,6 @@ def get_report_pdf(report_id: int, user: User = Depends(current_user), db: Sessi
     report = db.get(Report, report_id)
     session = db.get(CheckSession, report.session_id) if report else None
     require_view(db, user, session, "Report")
-    rows = db.query(Note, User).join(User, User.id == Note.doctor_id).filter(Note.report_id == report.id).order_by(Note.id)
-    notes = [(doctor, note.text, note.created_at) for note, doctor in rows]
+    notes = notes_for(db, Note.report_id == report.id)
     return pdf_response(reports.report_pdf(report, db.get(User, session.patient_id), session, notes),
                         f"hybrid-dx-report-{report.id}.pdf")

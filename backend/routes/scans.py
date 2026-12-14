@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from .. import config, reports
 from ..auth import current_user
 from ..db import get_db
-from ..models_db import Scan, User
+from ..history import note_to_dict, notes_for
+from ..models_db import Note, Scan, User
 from ..scans import can_view, pdf_response, require_view, scan_to_dict
 
 router = APIRouter(prefix="/api/scans", tags=["scans"])
@@ -49,4 +50,11 @@ def get_scan_pdf(scan_id: int, user: User = Depends(current_user), db: Session =
     scan = _get(db, user, scan_id)
     file = config.UPLOADS / f"{scan.id}.jpg"
     image = file.read_bytes() if scan.image_path and file.is_file() else None
-    return pdf_response(reports.scan_pdf(scan, db.get(User, scan.patient_id), image), f"hybrid-dx-scan-{scan.id}.pdf")
+    notes = notes_for(db, Note.scan_id == scan.id)
+    return pdf_response(reports.scan_pdf(scan, db.get(User, scan.patient_id), image, notes), f"hybrid-dx-scan-{scan.id}.pdf")
+
+
+@router.get("/{scan_id}/notes")
+def get_scan_notes(scan_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    scan = _get(db, user, scan_id)
+    return [note_to_dict(*row) for row in notes_for(db, Note.scan_id == scan.id)]
