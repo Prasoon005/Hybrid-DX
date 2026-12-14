@@ -219,3 +219,9 @@ def test_a_saved_scan_says_if_it_was_unsure(client, db_session, people, token_fo
     """Also for scans saved before the rule existed, so it is worked out when asked."""
     sid = save_scan(db_session, people[0], "xray", "image", result("xray", .58)).id
     assert client.get(f"/api/scans/{sid}", headers=token_for(people[0])).json()["unsure"] is True
+
+
+def test_a_scan_names_its_patient_for_the_doctor(client, db_session, people, token_for):
+    sid = save_scan(db_session, people[0], "heart", "tabular", result("heart", .2)).id
+    for who in (people[0], people[2]):
+        assert client.get(f"/api/scans/{sid}", headers=token_for(who)).json()["patient_name"] == "Asha Rao"

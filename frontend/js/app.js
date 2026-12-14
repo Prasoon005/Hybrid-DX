@@ -2,6 +2,7 @@
 import { session, verifySession } from './api.js';
 import { DISCLAIMER } from './content.js';
 import { decode } from './lib/path.js';
+import { shortName } from './lib/people.js';
 import { clear, h } from './ui/dom.js';
 import { icon } from './ui/icon.js';
 import { applyComfort, comfort, themeButton } from './ui/comfort.js';
@@ -62,10 +63,12 @@ async function render() {
 
 /* ---------- shell ---------- */
 let nav, theme;
+// Screens that belong to a link without starting with its address. A doctor opens reports from a patient.
+const INSIDE = { '/check': /^\/report$/, '/history': /^\/(record|report)\//, '/patients': /^\/(record|report)\// };
 function markNav(path) {
   nav.querySelectorAll('a').forEach((a) => {
     const href = a.getAttribute('href').slice(1);
-    const here = !a.dataset.action && (href === '/' ? path === '/' : path.startsWith(href.split('?')[0]) || (href === '/check' && path.startsWith('/report')) || (href === '/history' && path.startsWith('/record')));
+    const here = !a.dataset.action && (href === '/' ? path === '/' : path.startsWith(href.split('?')[0]) || INSIDE[href]?.test(path));
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   nav.classList.remove('is-open');
@@ -89,11 +92,11 @@ function buildNav() {
   const keys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
   nav.append(h('button', { class: 'find-open', type: 'button', onclick: openFinder, 'aria-label': 'Find a scan' }, icon('search', 17), h('span', { class: 'find-word' }, 'Find a scan'), h('kbd', { 'aria-hidden': 'true' }, keys)),
     h('a', { href: '#/', class: 'nav-home' }, 'Home'), h('a', { href: '#/check' }, 'Symptom check'), h('a', { href: '#/scan' }, 'Scans'),
-    session.user?.role === 'patient' ? h('a', { href: '#/history' }, 'My history') : h('a', { href: '#/about' }, 'How it works'), theme);
+    { patient: h('a', { href: '#/history' }, 'My history'), doctor: h('a', { href: '#/patients' }, 'My patients') }[session.user?.role] || h('a', { href: '#/about' }, 'How it works'), theme);
   if (session.user) {
     nav.append(
       h('span', { class: 'who', title: session.user.email },
-        h('span', { class: 'who-mark', 'aria-hidden': 'true' }, session.user.name.trim().charAt(0).toUpperCase()), session.user.name.split(' ')[0]),
+        h('span', { class: 'who-mark', 'aria-hidden': 'true' }, shortName(session.user.name).split(' ').at(-1).charAt(0).toUpperCase()), shortName(session.user.name)),
       h('a', { href: '#/', 'data-action': 'signout', onclick: (e) => { e.preventDefault(); session.signOut(); go('/'); } }, 'Sign out'));
   } else {
     nav.append(h('a', { href: '#/signin', class: 'btn btn-quiet btn-sm' }, 'Sign in'));

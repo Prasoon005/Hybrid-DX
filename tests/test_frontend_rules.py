@@ -331,3 +331,41 @@ def test_saved_readings_use_their_friendly_names():
     shown = history_js("(i) => m.readings('heart', i)", {"RestingBP": 130, "Sex": "M", "FastingBS": 1, "Oldpeak": 0, "MaxHR": None, "Odd": "x"})
     assert shown == [["Resting blood pressure", "130 mmHg"], ["Sex", "Male"], ["Fasting blood sugar over 120", "Yes"],
                      ["ST depression", "0 mm"], ["Max heart rate", "Not given"], ["Odd", "x"]]
+
+
+# ---------- the doctor's patients ----------
+def patient(name, overall=None, last=None):
+    return {"id": len(name), "name": name, "overall": overall, "last_scan_at": last and f"{last}T10:30:00+00:00"}
+
+
+def people_js(expression, *data):
+    args = ", ".join(json.dumps(d) for d in data)
+    return run_js("lib/people.js", f"const f = {expression}; console.log(JSON.stringify(f({args}) ?? null))")
+
+
+def test_patients_who_need_attention_come_first():
+    rows = [patient("No scans"), patient("Low", "low", "2026-12-10"), patient("Scans, no report", None, "2026-12-14"),
+            patient("High, older", "high", "2026-11-01"), patient("Moderate", "moderate", "2026-12-12"), patient("High, newer", "high", "2026-12-01")]
+    groups = people_js("(r) => m.groups(r).map((g) => [g.level, g.patients.map((p) => p.name)])", rows)
+    assert groups == [["high", ["High, newer", "High, older"]], ["moderate", ["Moderate"]], ["low", ["Low"]],
+                      [None, ["Scans, no report", "No scans"]]]
+    assert people_js("(r) => m.groups(r)", []) == []
+
+
+def test_filter_by_name_ignores_case_and_accents():
+    rows = [patient("José Álvarez"), patient("Asha Rao"), patient("Rao Jose Li")]
+    find = "(r, q) => m.byName(r, q).map((p) => p.name)"
+    assert people_js(find, rows, " JOSE ") == ["José Álvarez", "Rao Jose Li"]
+    assert len(people_js(find, rows, "")) == 3 and people_js(find, rows, "zz") == []
+
+
+def test_age_and_sex_in_words():
+    words = "(p) => m.about(p, 2026)"
+    assert people_js(words, {"sex": "M", "birth_year": 1991}) == "Male, about 35"
+    assert people_js(words, {"sex": None, "birth_year": 1991}) == "About 35"
+    assert people_js(words, {"sex": "F", "birth_year": None}) == "Female"
+    assert people_js(words, {"sex": None, "birth_year": None}) == ""
+
+
+def test_a_doctor_is_not_called_just_dr():
+    assert [people_js("m.shortName", n) for n in ("Dr. Meera Iyer", "dr Bose", "Rahul Sharma", "Dr", "")] == ["Dr. Meera", "dr Bose", "Rahul", "Dr", ""]

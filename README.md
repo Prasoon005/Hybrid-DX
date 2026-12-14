@@ -464,7 +464,7 @@ frontend/
   index.html          Single-page app shell
   css/                Design tokens, base layout, components and screens
   js/main.js          Entry point and routes
-  js/views/           Screens: landing, sign in, symptom check, scans, report, history, saved scan
+  js/views/           Screens: landing, sign in, symptom check, scans, report, history, saved scan, doctor's patients
   js/tools/           "More detail" tools (heatmap, what-if, compare, ...)
   js/lib/             Rules without any screen code (ranking, check in progress, report wording)
   js/ui/              Small shared pieces (DOM helper, motion, body map, risk ring)
@@ -576,7 +576,9 @@ The OpenAPI description is served at `/openapi.json`.
 | GET    | `/api/reports/{id}`, `/api/reports/{id}/pdf` | A saved report, as data or as a PDF                                           |
 
 Predictions made while signed in as a patient are saved to that patient's history. **My history** shows
-how each risk moved over time, every saved scan and report by month, and the notes a doctor left on them. Guests can use
+how each risk moved over time, every saved scan and report by month, and the notes a doctor left on them.
+Doctors get **My patients**: the people assigned to them, highest risk first, each with their full history
+and a place to write a note on any scan or report. The patient sees the note straight away. Guests can use
 every scan; their results are not saved.
 
 Image predictions return the label, class probabilities, a Grad-CAM map, stability results and the

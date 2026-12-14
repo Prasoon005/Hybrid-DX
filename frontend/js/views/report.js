@@ -11,7 +11,7 @@ import { reportPdf } from '../ui/download.js';
 import { icon } from '../ui/icon.js';
 import { cannotOpen, message } from '../ui/message.js';
 import { stagger } from '../ui/motion.js';
-import { noteList } from '../ui/notes.js';
+import { noteBlock } from '../ui/notes.js';
 import { disclaimer, readAloud } from '../ui/result.js';
 
 const LEVEL = { high: ['High', 'level-high'], moderate: ['Moderate', 'level-mod'], low: ['Low', 'level-low'] };
@@ -28,13 +28,14 @@ export async function savedReport({ id }) {
   try {
     const report = await api(`/api/reports/${encodeURIComponent(id)}`);
     return renderReport(report.fusion, { report });
-  } catch (e) { return cannotOpen(e, 'report', `/report/${id}`, h('a', { href: '#/check' }, 'Start a new check')); }
+  } catch (e) { return cannotOpen(e, 'report', `/report/${id}`, session.user?.role === 'doctor' ? h('a', { href: '#/patients' }, 'Back to your patients') : h('a', { href: '#/check' }, 'Start a new check')); }
 }
 
 export function renderReport(f, { report = null } = {}) {
   const { checked, missing } = sections(f), check = getCheck();
   const mine = !report || (session.user && session.user.id === report.patient.id);
   const open = check && (report ? check.sessionId === report.session_id : true);     // still the check in this tab
+  const notes = report && noteBlock({ report_id: report.id }, report.notes), doctor = session.user?.role === 'doctor';
   const map = bodyReport(checked, f.links);
   const rows = checked.map((s) => row(s, f, map));
 
@@ -43,7 +44,8 @@ export function renderReport(f, { report = null } = {}) {
     h('div', { class: 'check-main' },
       h('div', { class: 'page-intro' },
         open ? h('a', { class: 'back', href: '#/check/scans' }, icon('arrow-right', 18), 'Your scans')
-          : report && mine ? h('a', { class: 'back', href: '#/history' }, icon('arrow-right', 18), 'Your history') : null,
+          : report && mine ? h('a', { class: 'back', href: '#/history' }, icon('arrow-right', 18), 'Your history')
+            : report && doctor ? h('a', { class: 'back', href: `#/patients/${report.patient.id}` }, icon('arrow-right', 18), report.patient.name) : null,
         h('h1', {}, title(f.overall)),
         h('p', { class: 'lead' }, f.summary),
         report ? h('p', { class: 'small muted' }, [report.patient.name, new Date(report.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })].join(', '),
@@ -55,7 +57,7 @@ export function renderReport(f, { report = null } = {}) {
         const s = f.systems.find((x) => x.id === r.system);
         return h('li', {}, icon(MODULES[s.module].icon, 24), h('p', {}, h('b', {}, s.name), h('br'), r.text));
       }))),
-      report && report.notes.length ? h('section', { class: 'todo' }, h('h2', {}, mine ? 'Notes from your doctor' : 'Notes'), noteList(report.notes)) : null,
+      notes ? h('section', { class: 'todo' }, h('h2', {}, mine ? 'Notes from your doctor' : 'Notes'), notes) : null,
       h('details', { class: 'disclosure', open: f.links.length > 0 }, h('summary', {}, 'How this was combined', icon('chevron-down', 18)),
         h('div', { class: 'body stack' }, f.links.length ? [h('ul', { class: 'links' }, f.links.map((l) => link(l, map))),
           h('p', { class: 'small muted' }, 'These links follow known medical relationships. Their strength was set by hand, not learned from data. A link can only raise a risk, never lower it.')]

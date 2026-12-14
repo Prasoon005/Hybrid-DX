@@ -33,7 +33,8 @@ def list_scans(patient_id: int | None = None, user: User = Depends(current_user)
 
 @router.get("/{scan_id}")
 def get_scan(scan_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return scan_to_dict(_get(db, user, scan_id))
+    scan = _get(db, user, scan_id)
+    return {**scan_to_dict(scan), "patient_name": db.get(User, scan.patient_id).name}
 
 
 @router.get("/{scan_id}/image")

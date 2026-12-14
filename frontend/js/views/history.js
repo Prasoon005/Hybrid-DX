@@ -10,7 +10,7 @@ import { trendChart, trendTable } from '../ui/chart.js';
 import { h, pct } from '../ui/dom.js';
 import { icon } from '../ui/icon.js';
 import { message, signInFirst } from '../ui/message.js';
-import { noteList } from '../ui/notes.js';
+import { noteBlock } from '../ui/notes.js';
 import { profile } from '../ui/profile.js';
 
 const STEP = 20;            // rows shown before "Show older results"
@@ -91,5 +91,5 @@ function entry(i) {
   return h('li', {}, h('a', { class: 'entry', href: c ? `#/record/${i.id}` : `#/report/${i.id}` }, icon(c ? c.icon : 'layers', 26),
     h('span', { class: 'entry-text' }, h('b', {}, c ? c.name : 'Combined report'), h('span', { class: tone }, c ? answer(i) : title(i.overall))),
     h('span', { class: 'small muted' }, new Date(i.created_at).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' })), icon('arrow-right', 18)),
-    i.notes.length ? noteList(i.notes) : null);
+    noteBlock(c ? { scan_id: i.id } : { report_id: i.id }, i.notes));
 }

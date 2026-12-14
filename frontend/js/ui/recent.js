@@ -1,16 +1,9 @@
 // The signed-in person's latest scans, each opening the saved result.
 import { api, session } from '../api.js';
 import { level, MODULES } from '../content.js';
-import { answer } from '../lib/history.js';
+import { ago, answer } from '../lib/history.js';
 import { h } from './dom.js';
 import { icon } from './icon.js';
-
-const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-function ago(iso) {
-  const s = (new Date(iso) - Date.now()) / 1000;
-  for (const [unit, n] of [['day', 86400], ['hour', 3600], ['minute', 60]]) if (Math.abs(s) >= n) return rtf.format(Math.round(s / n), unit);
-  return 'just now';
-}
 
 export async function recent() {
   if (!session.user || session.user.role !== 'patient') return null;

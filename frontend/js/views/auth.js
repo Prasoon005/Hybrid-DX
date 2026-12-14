@@ -110,7 +110,7 @@ export function signin({ query }) {
       field('password', 'Password', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })],
     alt: ['New here? ', h('a', { href: '#/register' }, 'Create an account')],
     onSubmit: async (d) => done(await api('/api/auth/login', { method: 'POST', json: { email: d.get('email'), password: d.get('password') } }), query,
-      (user) => (user.role === 'patient' ? '/history' : '/scan'))
+      (user) => ({ patient: '/history', doctor: '/patients' })[user.role] || '/scan')
   });
 }
 

@@ -11,6 +11,13 @@ export function day(iso, beside = Date.now()) {
   return when(iso, { day: 'numeric', month: 'long', ...(same ? {} : { year: 'numeric' }) });
 }
 
+const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+export function ago(iso) {
+  const s = (new Date(iso) - Date.now()) / 1000;
+  for (const [unit, n] of [['day', 86400], ['hour', 3600], ['minute', 60]]) if (Math.abs(s) >= n) return rtf.format(Math.round(s / n), unit);
+  return 'just now';
+}
+
 // One kind of scan over time, oldest first. Scans without a risk score have no trend.
 export const trend = (scans, module) => scans.filter((s) => s.module === module && s.risk != null)
   .map((s) => ({ at: s.created_at, risk: s.risk, id: s.id, unsure: !!s.unsure })).sort((a, b) => new Date(a.at) - new Date(b.at) || a.id - b.id);

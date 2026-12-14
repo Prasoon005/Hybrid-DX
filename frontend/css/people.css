@@ -53,6 +53,21 @@
 .month .notes > li{border:0}
 .note-text{font-family:var(--display);font-size:19px;line-height:1.45;max-width:34em;white-space:pre-line;overflow-wrap:anywhere}
 
+.month .note-block{padding:0 0 var(--s3) 42px}
+.month .note-block .notes{padding:0 0 var(--s2)}
+.note-block .btn-text{padding-left:0}
+.note-form .btn-text{padding-left:var(--s3)}
+.note-form{max-width:560px;padding:var(--s2) 0 var(--s4)}
+textarea.input{height:auto;min-height:120px;padding:12px 16px;line-height:1.5;resize:vertical}
+.notice.error a{color:inherit;font-weight:600}
+
+/* ---------- a doctor's patients ---------- */
+.ward-level h2{font-size:26px;padding-top:22px}
+.ward-level.month{grid-template-columns:200px minmax(0,1fr)}
+.ward-find{max-width:360px}
+.entry.patient{grid-template-columns:minmax(0,1fr) auto 18px;min-height:84px}
+.patient b{font:400 24px/1.25 var(--display);overflow-wrap:anywhere}
+
 /* ---------- your details ---------- */
 .profile{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s4);position:sticky;top:96px;min-width:0}
 .profile h2{font-size:26px;overflow-wrap:anywhere}
@@ -88,6 +103,12 @@
   .month h3{position:static;padding-top:var(--s2)}
   .entry{gap:var(--s3)}
   .month .notes{padding-left:38px}
+  .month .note-block{padding-left:38px}
+  .ward-level.month{grid-template-columns:minmax(0,1fr)}
+  .ward-level h2{padding-top:var(--s2)}
+  .entry.patient{grid-template-columns:minmax(0,1fr) 18px}
+  .patient > .small{grid-row:2;grid-column:1}
+  .patient > .icon{grid-row:1/3;grid-column:2}
   .record-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){

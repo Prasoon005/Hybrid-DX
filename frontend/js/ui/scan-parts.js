@@ -1,4 +1,5 @@
 // Pieces shared by both kinds of scan page.
+import { shortName } from '../lib/people.js';
 import { MODULES, NEXT, pretty, spots } from '../content.js';
 import { session } from '../api.js';
 import { arrow } from './button.js';
@@ -93,7 +94,7 @@ export function copyButton(text) {
 export function greeting() {
   const t = new Date().getHours();
   const part = t < 5 ? 'Hello' : t < 12 ? 'Good morning' : t < 17 ? 'Good afternoon' : 'Good evening';
-  return session.user ? `${part}, ${session.user.name.split(' ')[0]}` : part;
+  return session.user ? `${part}, ${shortName(session.user.name)}` : part;
 }
 
 // The browser tab says what is going on while a scan runs in the background.
