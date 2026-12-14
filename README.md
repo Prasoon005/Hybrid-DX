@@ -590,6 +590,10 @@ python training/train_image.py --data "<hair_dir>/Hair Diseases - Final/train" -
 
 Each run writes `<name>.pt` and `<name>.metrics.json`.
 
+`--by-patient` keeps all images of one patient in the same part of the split, and `--dedupe` uses identical
+files once. Two ready-made Kaggle notebooks are in `training/kaggle/`: `xray.ipynb` trains a chest X-ray
+model, and `compare_cnn.ipynb` compares three networks on the brain and eye images.
+
 ## Deployment
 
 The repository is configured as a Docker-based [Hugging Face Space](https://huggingface.co/docs/hub/spaces-sdks-docker);
