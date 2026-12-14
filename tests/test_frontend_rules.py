@@ -245,3 +245,10 @@ def test_an_answer_that_arrives_after_sign_out_is_dropped():
 def test_a_broken_link_is_read_without_an_error():
     out = run_js("lib/path.js", "console.log(JSON.stringify(['%E0%A4', 'caf%C3%A9', '7'].map(m.decode)))")
     assert out == ["%E0%A4", "café", "7"]
+
+
+def test_a_wrong_picture_only_leads_to_a_scan_that_can_run():
+    out = run_js("content.js", """
+      const ready = new Set(['skin', 'brain']);
+      console.log(JSON.stringify([m.rightScan('brain', ready), m.rightScan('xray', ready), m.rightScan('other', ready)]));""")
+    assert out == ["brain", None, None]

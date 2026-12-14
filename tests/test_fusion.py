@@ -146,6 +146,8 @@ def test_overall_is_highest_level():
     ([("diabetes", .90), ("skin", .80)],
      "Blood sugar and skin need attention. Please talk to a doctor about this soon."),
     ([("skin", .40)], "Nothing urgent, but skin is worth discussing at your next check-up."),
+    ([("xray", .40)], "Nothing urgent, but lungs are worth discussing at your next check-up."),
+    ([("xray", .90)], "Lungs need attention. Please talk to a doctor about this soon."),
     ([("brain", .01)], "Nothing in these scans stands out."),
 ])
 def test_summary_sentence(scans, want):

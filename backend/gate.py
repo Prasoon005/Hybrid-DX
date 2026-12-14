@@ -20,12 +20,13 @@ DOMAINS = {
             "a fundus image of the back of the eye"],
     "hair": ["a close-up photo of a human scalp and hair", "a photo of hair loss on a person's head",
              "a photo of a scalp condition such as dandruff or bald patches"],
+    "xray": ["a chest x-ray", "a front-view chest radiograph", "an x-ray image of the lungs"],
     "other": ["a photo of an everyday object", "a photo of a person's face", "a photo of an animal",
-              "a screenshot of text or a document", "a photo of a landscape or a building", "a chest x-ray",
+              "a screenshot of text or a document", "a photo of a landscape or a building",
               "a photo of food", "a cartoon or drawing", "a photo of a car"],
 }
 NAMES = {"skin": "a skin lesion photo", "brain": "a brain MRI scan", "eye": "a retinal fundus photo",
-         "hair": "a scalp photo", "other": "an unrelated image"}
+         "hair": "a scalp photo", "xray": "a chest X-ray", "other": "an unrelated image"}
 
 
 class Gate:

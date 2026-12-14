@@ -6,13 +6,13 @@ colorTo: pink
 sdk: docker
 app_port: 7860
 pinned: false
-short_description: Six medical AI models (skin, brain, eye, hair, diabetes, heart)
+short_description: Seven medical screening models with one combined report
 ---
 
 # Hybrid DX — Hybrid Disease Detector
 
-A web application that serves six machine-learning models for medical screening through a single
-FastAPI backend: four image classifiers (skin, brain MRI, retina, scalp) and two risk models built on
+A web application that serves seven machine-learning models for medical screening through a single
+FastAPI backend: five image classifiers (skin, brain MRI, retina, scalp, chest X-ray) and two risk models built on
 routine check-up readings (diabetes, heart disease). A guided check starts from symptoms, suggests which
 scans fit, and combines their results into one report by body system, with a PDF to keep.
 
@@ -29,6 +29,7 @@ scans fit, and combines their results into one report by body system, with a PDF
   - [Image modules: how a scan works](#image-modules-how-a-scan-works)
   - [Image-type validation](#image-type-validation)
   - [Skin](#skin) · [Brain](#brain) · [Eye](#eye) · [Hair](#hair)
+  - [Chest X-ray](#chest-x-ray)
   - [Risk modules: how a prediction works](#risk-modules-how-a-prediction-works)
   - [Diabetes](#diabetes) · [Heart](#heart)
 - [Guided check and combined report](#guided-check-and-combined-report)
@@ -49,6 +50,7 @@ scans fit, and combines their results into one report by body system, with a PDF
 | Brain    | MRI slice                  | EfficientNet-B0     | 4       | 98.9%                | 560 images   |
 | Eye      | Retinal fundus photograph  | EfficientNet-B0     | 4       | 91.9%                | 422 images   |
 | Hair     | Scalp photograph           | EfficientNet-B0     | 10      | 100.0%¹              | 960 images   |
+| Chest X-ray | Front-view chest X-ray  | EfficientNet-B0     | 2       | 95.9%                | 590 images   |
 | Diabetes | 8 clinical measurements    | Logistic regression | 2       | 71.4% (ROC AUC 0.82) | 154 patients |
 | Heart    | 11 cardiac measurements    | Random forest       | 2       | 90.8% (ROC AUC 0.93) | 184 patients |
 
@@ -75,7 +77,7 @@ module's input type, readiness and tested accuracy.
 
 ### Image modules: how a scan works
 
-The skin, brain, eye and hair modules share one interface and one processing pipeline.
+The skin, brain, eye, hair and chest X-ray modules share one interface and one processing pipeline.
 
 1. **Upload** — drag and drop, click to browse, or paste from the clipboard.
 2. **Quality check** — the browser measures resolution, file size, brightness, contrast, sharpness
@@ -272,6 +274,17 @@ telogen effluvium and tinea capitis. Trained on 7,680 images.
 </details>
 
 ---
+
+### Chest X-ray
+
+Tells a chest X-ray with signs of pneumonia from a normal one. Trained on 4,648 images of children aged one
+to five. All X-rays of one patient are in the same part of the split, so the test score is not raised by
+near-identical pictures of the same child.
+
+| Test class | Images | Found correctly |
+|------------|:------:|:---------------:|
+| Normal     | 162    | 93.2%           |
+| Pneumonia  | 428    | 97.0%           |
 
 ### Risk modules: how a prediction works
 
@@ -591,7 +604,7 @@ python training/train_image.py --data "<hair_dir>/Hair Diseases - Final/train" -
 Each run writes `<name>.pt` and `<name>.metrics.json`.
 
 `--by-patient` keeps all images of one patient in the same part of the split, and `--dedupe` uses identical
-files once. Two ready-made Kaggle notebooks are in `training/kaggle/`: `xray.ipynb` trains a chest X-ray
+files once. Two ready-made Kaggle notebooks are in `training/kaggle/`: `xray.ipynb` trains the chest X-ray
 model, and `compare_cnn.ipynb` compares three networks on the brain and eye images.
 
 ## Deployment
@@ -615,6 +628,8 @@ in `/app/data` resets when the Space restarts, and the demo accounts are recreat
   should not be taken as representative.
 - The diabetes dataset covers only adult women of Pima heritage, and zero values denote missing
   measurements.
+- The chest X-ray model was trained only on young children and knows only pneumonia and normal, so results for
+  adults are less reliable and other lung diseases are not recognised.
 - The brain model sees a single 2D slice, not a full MRI volume.
 - Each classifier can only predict its own classes. The CLIP check rejects most mismatched inputs
   but is not infallible.
@@ -627,6 +642,7 @@ in `/app/data` resets when the Space restarts, and the demo accounts are recreat
 | Brain    | Brain Tumor MRI Dataset — M. Nickparvar |
 | Eye      | Eye Diseases Classification — G. V. Doddi |
 | Hair     | Hair Diseases — S. Annamalai |
+| Chest X-ray | Chest X-Ray Images (Pneumonia) — P. Mooney; Kermany et al. (2018) |
 | Diabetes | Pima Indians Diabetes Database — NIDDK |
 | Heart    | Heart Failure Prediction Dataset — fedesoriano |
 

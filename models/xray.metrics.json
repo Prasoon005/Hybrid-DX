@@ -1,0 +1,55 @@
+{
+  "arch": "efficientnet_b0",
+  "params": 4010110,
+  "cpu_ms": 41.7,
+  "split": "by patient",
+  "copies_left_out": 32,
+  "classes": [
+    "Normal",
+    "Pneumonia"
+  ],
+  "images": {
+    "train": 4648,
+    "val": 586,
+    "test": 590
+  },
+  "val_accuracy": 0.9641638225255973,
+  "test_accuracy": 0.9593220338983051,
+  "report": {
+    "Normal": {
+      "precision": 0.9207317073170732,
+      "recall": 0.9320987654320988,
+      "f1-score": 0.9263803680981595,
+      "support": 162.0
+    },
+    "Pneumonia": {
+      "precision": 0.9741784037558685,
+      "recall": 0.969626168224299,
+      "f1-score": 0.9718969555035128,
+      "support": 428.0
+    },
+    "accuracy": 0.9593220338983051,
+    "macro avg": {
+      "precision": 0.9474550555364709,
+      "recall": 0.9508624668281989,
+      "f1-score": 0.9491386618008362,
+      "support": 590.0
+    },
+    "weighted avg": {
+      "precision": 0.9595032091404706,
+      "recall": 0.9593220338983051,
+      "f1-score": 0.9593991806566192,
+      "support": 590.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      151,
+      11
+    ],
+    [
+      13,
+      415
+    ]
+  ]
+}

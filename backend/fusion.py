@@ -77,7 +77,7 @@ def _summary(overall: str | None, systems: list[dict]) -> str:
     if overall == "low":
         return "Nothing in these scans stands out."
     names = [s["name"] for s in systems if s["level"] == overall]
-    text, one = _join(names), len(names) == 1
+    text, one = _join(names), len(names) == 1 and names != ["Lungs"]
     if overall == "high":
         return (f"{text[0].upper()}{text[1:]} {'needs' if one else 'need'} attention. "
                 "Please talk to a doctor about this soon.")

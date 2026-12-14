@@ -1,7 +1,7 @@
 // Image modules: pick a photo, check it, analyse, show the answer.
 import { go } from '../app.js';
 import { api } from '../api.js';
-import { MODULES, pretty } from '../content.js';
+import { MODULES, pretty, rightScan } from '../content.js';
 import { arrow } from '../ui/button.js';
 import { clear, h, pct } from '../ui/dom.js';
 import { scanPdf } from '../ui/download.js';
@@ -140,7 +140,7 @@ export function mountImage(frame) {
   }
 
   function wrong(d) {
-    const target = d.detected in MODULES && d.detected !== 'other' ? d.detected : null;
+    const target = rightScan(d.detected, frame.ready);
     const what = KIND[d.detected] || 'a different kind of image';
     clear(result).append(h('div', { class: 'wrong' },
       h('span', { class: 'tile-icon lg warn-icon' }, icon('alert', 24)),

@@ -106,6 +106,8 @@ class Registry:
             import torch
             from torchvision import models, transforms
             ck = torch.load(self._file(mid), map_location="cpu", weights_only=True)
+            if ck.get("arch", "efficientnet_b0") != "efficientnet_b0":
+                raise NotReady(f"The {mid} model file is for a different network. Train it with efficientnet_b0.")
             net = models.efficientnet_b0(weights=None)
             net.classifier[1] = torch.nn.Linear(net.classifier[1].in_features, len(ck["classes"]))
             net.load_state_dict(ck["state_dict"])

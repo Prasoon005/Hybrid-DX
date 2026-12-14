@@ -138,9 +138,15 @@ export const MODULES = {
     line: 'Check a chest X-ray for signs of pneumonia.',
     hint: 'A front-view chest X-ray image.',
     conditions: { Pneumonia: 'Signs of lung infection.', Normal: 'No signs of pneumonia.' },
-    limits: ['A radiologist must read any X-ray used for care.']
+    limits: [
+      'Trained on X-rays of children aged one to five, so results for adults are less reliable.',
+      'It only looks for pneumonia. A radiologist must read any X-ray used for care.'
+    ]
   }
 };
+
+// Where a picture sent to the wrong scan belongs, or null when that scan cannot run.
+export const rightScan = (detected, ready) => (detected in MODULES && ready.has(detected) ? detected : null);
 
 // What each scan can actually name, without the "all clear" answers.
 const CLEAR = new Set(['normal', 'notumor', 'Normal', 'No diabetes', 'No heart disease']);
