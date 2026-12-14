@@ -117,6 +117,6 @@ function scene(id, ...kids) {
 }
 
 function notFound() {
-  return h('div', { class: 'wrap page-intro' }, h('h1', {}, 'Scan not found'),
-    h('p', {}, h('a', { href: '#/scan' }, 'See all scans')));
+  return h('div', { class: 'wrap' }, h('div', { class: 'page-intro' }, h('h1', {}, 'Scan not found'),
+    h('p', {}, h('a', { href: '#/scan' }, 'See all scans'))));
 }

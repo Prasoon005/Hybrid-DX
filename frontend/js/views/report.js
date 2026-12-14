@@ -7,6 +7,7 @@ import { change, fuseBody, sections, sentence, spoken, title } from '../lib/repo
 import { bodyReport } from '../ui/bodymap.js';
 import { arrow } from '../ui/button.js';
 import { h, pct } from '../ui/dom.js';
+import { reportPdf } from '../ui/download.js';
 import { icon } from '../ui/icon.js';
 import { stagger } from '../ui/motion.js';
 import { disclaimer, readAloud } from '../ui/result.js';
@@ -61,9 +62,9 @@ export function renderReport(f, { report = null } = {}) {
         h('div', { class: 'body stack' }, f.links.length ? [h('ul', { class: 'links' }, f.links.map((l) => link(l, map))),
           h('p', { class: 'small muted' }, 'These links follow known medical relationships. Their strength was set by hand, not learned from data. A link can only raise a risk, never lower it.')]
           : h('p', { class: 'muted' }, 'No results affected each other.'))),
-      h('div', { class: 'row wrap-row' }, readAloud(spoken(f)),
+      h('div', { class: 'row wrap-row' }, readAloud(spoken(f)), report ? reportPdf(report.id) : null,
         mine ? h('button', { type: 'button', class: 'btn btn-quiet btn-sm', onclick: () => { clearCheck(); go('/check'); } }, 'Start a new check', arrow(16)) : null),
-      report ? null : h('p', { class: 'small muted' }, 'This report is not saved.', session.user ? null : [' ', h('a', { href: '#/signin' }, 'Sign in'), ' before your next check to keep it.']),
+      report ? null : h('p', { class: 'small muted' }, 'This report is not saved.', session.user ? null : [' ', h('a', { href: '#/signin' }, 'Sign in'), ' before your next check to keep it and get a PDF.']),
       disclaimer()));
   requestAnimationFrame(() => stagger(rows, 70));
   return el;

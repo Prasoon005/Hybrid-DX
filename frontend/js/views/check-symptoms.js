@@ -17,9 +17,9 @@ export async function checkSymptoms({ query }) {
   let known;
   try { known = await symptomData(); }
   catch {
-    return h('div', { class: 'wrap page-intro' }, h('h1', {}, 'What have you noticed?'),
+    return h('div', { class: 'wrap' }, h('div', { class: 'page-intro' }, h('h1', {}, 'What have you noticed?'),
       h('p', { class: 'notice error', role: 'alert' }, icon('alert', 18),
-        h('span', {}, 'The symptoms could not be loaded. Check your connection and reload the page.')));
+        h('span', {}, 'The symptoms could not be loaded. Check your connection and reload the page.'))));
   }
   const list = known.symptoms, saved = getCheck() || { symptoms: [], areas: [] };
   const on = new Set(saved.symptoms.filter((id) => list.some((s) => s.id === id)));

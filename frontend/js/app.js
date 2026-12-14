@@ -1,6 +1,7 @@
 // App shell and hash router: #/path?query
 import { session, verifySession } from './api.js';
 import { DISCLAIMER } from './content.js';
+import { decode } from './lib/path.js';
 import { clear, h } from './ui/dom.js';
 import { icon } from './ui/icon.js';
 import { applyComfort, comfort, themeButton } from './ui/comfort.js';
@@ -32,7 +33,7 @@ async function render() {
   let match = null;
   for (const r of routes) {
     const m = path.match(r.rx);
-    if (m) { match = { r, params: Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])])) }; break; }
+    if (m) { match = { r, params: Object.fromEntries(r.keys.map((k, i) => [k, decode(m[i + 1])])) }; break; }
   }
   if (!match) { go('/'); return; }
 
@@ -113,7 +114,7 @@ function shell() {
       h('div', { class: 'foot-about' }, h('b', {}, 'Hybrid DX'), h('p', {}, DISCLAIMER), statusLine()),
       h('nav', { class: 'foot-links', 'aria-label': 'Footer' },
         h('a', { href: '#/check' }, 'Symptom check'), h('a', { href: '#/scan' }, 'Scans'), h('a', { href: '#/about' }, 'How it works')), comfort()));
-  document.body.append(h('a', { class: 'sr-only', href: '#main' }, 'Skip to content'), top, main, foot);
+  document.body.append(h('a', { class: 'sr-only', href: '#main', onclick: (e) => { e.preventDefault(); main.focus(); } }, 'Skip to content'), top, main, foot);
   topReset = liveTopbar(top);
   connection();
   document.addEventListener('keydown', (e) => {

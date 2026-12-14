@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from .. import config
+from .. import config, reports
 from ..auth import current_user
 from ..db import get_db
 from ..models_db import Scan, User
-from ..scans import can_view, require_view, scan_to_dict
+from ..scans import can_view, pdf_response, require_view, scan_to_dict
 
 router = APIRouter(prefix="/api/scans", tags=["scans"])
 
@@ -38,6 +38,15 @@ def get_scan(scan_id: int, user: User = Depends(current_user), db: Session = Dep
 @router.get("/{scan_id}/image")
 def get_image(scan_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     scan = _get(db, user, scan_id)
-    if not scan.image_path:
+    file = config.UPLOADS / f"{scan.id}.jpg"
+    if not scan.image_path or not file.is_file():
         raise HTTPException(404, "This scan has no image.")
-    return FileResponse(config.UPLOADS / f"{scan.id}.jpg", media_type="image/jpeg")
+    return FileResponse(file, media_type="image/jpeg")
+
+
+@router.get("/{scan_id}/pdf")
+def get_scan_pdf(scan_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    scan = _get(db, user, scan_id)
+    file = config.UPLOADS / f"{scan.id}.jpg"
+    image = file.read_bytes() if scan.image_path and file.is_file() else None
+    return pdf_response(reports.scan_pdf(scan, db.get(User, scan.patient_id), image), f"hybrid-dx-scan-{scan.id}.pdf")

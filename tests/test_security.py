@@ -278,3 +278,8 @@ def test_text_that_reads_as_nan_is_refused(bad):
     assert Registry._row(schema, {"Glucose": "120"}) == {"Glucose": 120.0}
     with pytest.raises(BadInput):
         Registry._row(schema, {"Glucose": bad})
+
+
+def test_api_docs_page_is_off(client):
+    """It loads scripts from another site, which the security headers rightly block."""
+    assert client.get("/docs").status_code == 404 and client.get("/redoc").status_code == 404

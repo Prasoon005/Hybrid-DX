@@ -35,6 +35,7 @@ def client(db_session):
     auth_routes.limiter._fails.clear()
     auth_routes.register_limiter._fails.clear()
     auth_routes.ip_limiter._fails.clear()
+    auth_routes.account_limiter._fails.clear()
     with TestClient(main.app) as c:
         yield c
 

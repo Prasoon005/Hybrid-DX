@@ -165,3 +165,17 @@ def test_expired_sign_in_inside_a_check_is_401(client, make_user, db_session, he
     for r in (tab(client, headers, session_id=s.id), img(client, headers, session_id=s.id)):
         assert r.status_code == 401 and r.json()["detail"] == "Please sign in again."
     assert db_session.query(Scan).count() == 0
+
+
+def test_missing_image_file_is_404(client, db_session, make_user, token_for):
+    import io
+
+    from PIL import Image
+
+    from backend import config
+    from backend.scans import save_scan
+    user, data = make_user("patient"), io.BytesIO()
+    Image.new("RGB", (40, 40)).save(data, "JPEG")
+    scan = save_scan(db_session, user, "skin", "image", {"label": "Melanoma", "probabilities": []}, image=data.getvalue())
+    (config.UPLOADS / f"{scan.id}.jpg").unlink()
+    assert client.get(f"/api/scans/{scan.id}/image", headers=token_for(user)).status_code == 404

@@ -10,13 +10,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
+from .. import reports
 from ..auth import current_user, require_role
 from ..db import get_db
 from ..fusion import fuse
-from ..models_db import CheckSession, Report, Scan, User, iso
+from ..models_db import CheckSession, Note, Report, Scan, User, iso
 from ..risk import REQUIRED
 from ..routing import AREAS, SYMPTOM_IDS, catalogue, rank
-from ..scans import log_event, require_view, scan_to_dict
+from ..scans import log_event, pdf_response, require_view, scan_to_dict
 
 router = APIRouter(prefix="/api", tags=["checks"])
 _report_lock = threading.Lock()         # a double click must not create two reports
@@ -182,3 +183,14 @@ def get_report(report_id: int, user: User = Depends(current_user), db: Session =
     report = db.get(Report, report_id)
     require_view(db, user, db.get(CheckSession, report.session_id) if report else None, "Report")
     return report_to_dict(db, report)
+
+
+@router.get("/reports/{report_id}/pdf")
+def get_report_pdf(report_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    report = db.get(Report, report_id)
+    session = db.get(CheckSession, report.session_id) if report else None
+    require_view(db, user, session, "Report")
+    rows = db.query(Note, User).join(User, User.id == Note.doctor_id).filter(Note.report_id == report.id).order_by(Note.id)
+    notes = [(doctor, note.text, note.created_at) for note, doctor in rows]
+    return pdf_response(reports.report_pdf(report, db.get(User, session.patient_id), session, notes),
+                        f"hybrid-dx-report-{report.id}.pdf")

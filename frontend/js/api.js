@@ -37,7 +37,10 @@ export async function api(path, { method = 'GET', json, form, raw = false, signa
   else if (form) body = form;
   if (body !== undefined && method === 'GET') method = 'POST';
 
+  const asked = session.user && session.user.id;
   const res = await fetch(path, { method, headers, body, signal });
+  // Someone signed out or switched while this was on its way: it is not theirs to see or keep.
+  if ((session.user && session.user.id) !== asked) throw new ApiError(401, 'You signed out before this finished.');
   if (!res.ok) {
     let detail = res.statusText;
     try { detail = (await res.json()).detail; } catch { /* not JSON */ }
@@ -46,6 +49,9 @@ export async function api(path, { method = 'GET', json, form, raw = false, signa
   }
   return raw ? res : res.json();
 }
+
+// Signing out (or switching) in one tab does the same in every other open tab.
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === TOKEN || e.key === null) location.reload(); });
 
 // Check a stored token once at start-up; a bad or expired one signs out quietly.
 export async function verifySession() {

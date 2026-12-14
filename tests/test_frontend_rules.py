@@ -226,3 +226,22 @@ def test_report_does_not_call_an_unchanged_number_raised():
     links = report_js(fusion.fuse([SUGAR, heart]), "f.links.map(m.sentence)")
     assert links[0] == ["Blood sugar", " at 89% also points to ", "heart and circulation", ", which was already at 99%."]
     assert links[1] == ["Heart and circulation", " at 99% raised ", "blood sugar", " from 89% to 92%."]
+
+
+# ---------- one person's answer never reaches the next ----------
+def test_an_answer_that_arrives_after_sign_out_is_dropped():
+    out = run_js("api.js", """
+      let finish; globalThis.fetch = () => new Promise((r) => { finish = r; });
+      const ok = () => finish({ ok: true, status: 200, json: async () => ({ label: 'private' }) });
+      const ask = async (during) => { const p = m.api('/api/predict/image/skin').then((v) => v, (e) => e.status); during(); ok(); return p; };
+      m.session.signIn('a', { id: 1 });
+      const same = await ask(() => {}), out = await ask(() => m.session.signOut());
+      m.session.signIn('a', { id: 1 });
+      const swapped = await ask(() => m.session.signIn('b', { id: 2 }));
+      console.log(JSON.stringify([same, out, swapped]));""")
+    assert out == [{"label": "private"}, 401, 401]
+
+
+def test_a_broken_link_is_read_without_an_error():
+    out = run_js("lib/path.js", "console.log(JSON.stringify(['%E0%A4', 'caf%C3%A9', '7'].map(m.decode)))")
+    assert out == ["%E0%A4", "café", "7"]

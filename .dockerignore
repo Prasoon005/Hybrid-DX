@@ -11,7 +11,7 @@ kaggle.json
 training
 Dockerfile
 .dockerignore
-docs/screenshots
+docs
 data
 tests
 .superpowers

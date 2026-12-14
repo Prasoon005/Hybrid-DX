@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { MODULES, pretty } from '../content.js';
 import { arrow } from '../ui/button.js';
 import { clear, h, pct } from '../ui/dom.js';
+import { scanPdf } from '../ui/download.js';
 import { icon } from '../ui/icon.js';
 import { bigNumber, disclaimer, ranking, readAloud } from '../ui/result.js';
 import { copyButton, nextScans, tabStatus, waiting } from '../ui/scan-parts.js';
@@ -130,7 +131,7 @@ export function mountImage(frame) {
       ranking(r.probabilities, 3),
       h('p', { class: 'small muted' }, `Answered in ${(ms / 1000).toFixed(1)} seconds.`),
       h('div', { class: 'row wrap-row' }, readAloud(`The most likely result is ${pretty(top.label)}, with ${Math.round(top.probability * 100)} percent confidence. ${stab ? `${stab.agree} of ${stab.total} changed versions of the image gave the same answer.` : ''} This is not a diagnosis. Please see a doctor about any health concern.`),
-        copyButton(`Hybrid DX, ${MODULES[mod.id].name} scan: ${pretty(top.label)}, ${(top.probability * 100).toFixed(1)}% confidence. Not a diagnosis.`)),
+        copyButton(`Hybrid DX, ${MODULES[mod.id].name} scan: ${pretty(top.label)}, ${(top.probability * 100).toFixed(1)}% confidence. Not a diagnosis.`), scanPdf(r.scan_id)),
       top.label === 'diabetic_retinopathy' ? nextScans(mod.id, frame.ready, frame.base) : null,
       frame.kept(r),
       disclaimer());

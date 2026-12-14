@@ -64,7 +64,7 @@ One command starts the API and the website on port 8000; the first start also do
 | http://localhost:8000/ | Landing page |
 | http://localhost:8000/app.html | Detector: module chooser |
 | http://localhost:8000/app.html#skin | One module page (also #brain, #eye, #hair, #diabetes, #heart) |
-| http://localhost:8000/docs | Interactive API documentation |
+| http://localhost:8000/openapi.json | API description (OpenAPI) |
 
 The libraries are pinned because the risk models are scikit-learn pickles: scikit-learn must stay at 1.9.1, the version that saved them, or loading fails. The main ones are FastAPI 0.143, PyTorch 2.14.1, torchvision 0.29.1, transformers 5.19 and pandas 3.0.6.
 
@@ -126,7 +126,7 @@ Models load lazily on first use and stay cached in memory. Grad-CAM attaches a h
 | POST | `/api/predict/image/{id}` | multipart field `file`; optional `?force=true` | label, confidence, ranked probabilities, `cam` (7 x 7 Grad-CAM map), `stability`, `gate`, disclaimer |
 | POST | `/api/predict/tabular/{id}` | JSON object of field values | label, confidence, ranked probabilities, disclaimer |
 | POST | `/api/explain/tabular/{id}` | JSON object of field values | outcome, probability, impact of each reading sorted by size |
-| GET | `/docs` | none | Interactive Swagger documentation |
+| GET | `/openapi.json` | none | API description (OpenAPI) |
 
 A wrong kind of image returns HTTP 422 with `detail.code = "wrong_image"`, the expected and detected types, the score for every type and a message asking for the correct image.
 

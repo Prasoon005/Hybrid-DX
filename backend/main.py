@@ -2,7 +2,7 @@
 
     uvicorn backend.main:app --reload
 
-Then open http://localhost:8000  (API docs at /docs).
+Then open http://localhost:8000  (API description at /openapi.json).
 """
 import logging
 import os
@@ -46,7 +46,8 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="Hybrid Disease Detector", lifespan=lifespan)
+# No /docs page: it runs scripts from another site, which our own headers block.
+app = FastAPI(title="Hybrid Disease Detector", lifespan=lifespan, docs_url=None, redoc_url=None)
 app.state.registry = registry
 app.include_router(auth_routes.router)
 app.include_router(scan_routes.router)
@@ -55,7 +56,7 @@ app.add_middleware(SecurityHeaders)
 # Same-origin by default. Other sites may call the API only if listed here.
 _origins = [o.strip() for o in os.environ.get("HDX_CORS_ORIGINS", "").split(",") if o.strip()]
 if _origins:
-    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"],
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST", "PATCH"],
                        allow_headers=["Authorization", "Content-Type"])
 log = logging.getLogger("hybrid-dx")
 

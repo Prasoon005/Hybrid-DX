@@ -71,3 +71,26 @@ def test_require_role(client, make_user, token_for):
     finally:
         main.app.router.routes[:] = [r for r in main.app.router.routes
                                      if getattr(r, "path", "") != "/api/_test_admin_only"]
+
+
+def test_changing_address_does_not_give_more_password_guesses(make_user):
+    """Behind a proxy the visitor's address comes from a header anyone can write."""
+    from fastapi.testclient import TestClient
+
+    from backend import main
+    user = make_user("patient", email="target@example.test")
+    codes = []
+    for i in range(25):
+        c = TestClient(main.app, client=(f"10.0.0.{i}", 1234))
+        codes.append(c.post("/api/auth/login", json={"email": user.email, "password": "wrong-guess"}).status_code)
+    assert codes[:20] == [401] * 20 and codes[20:] == [429] * 5
+    other = make_user("patient", email="someone@example.test")       # nobody else is affected
+    assert TestClient(main.app).post("/api/auth/login", json={"email": other.email, "password": "pass12345"}).status_code == 200
+
+
+def test_signing_in_clears_the_account_count(client, make_user):
+    user = make_user("patient", email="forgetful@example.test")
+    for _ in range(6):
+        for _ in range(4):
+            assert client.post("/api/auth/login", json={"email": user.email, "password": "nope-nope"}).status_code == 401
+        assert client.post("/api/auth/login", json={"email": user.email, "password": "pass12345"}).status_code == 200

@@ -1,7 +1,7 @@
 """Saving scans, the usage log, and the one rule for who may see whose data."""
 import io
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from PIL import Image
 from sqlalchemy.orm import Session
 
@@ -63,6 +63,11 @@ def save_scan(db: Session, user: User, module: str, kind: str, result: dict, *,
         scan.image_path = name
     db.commit()
     return scan
+
+
+def pdf_response(data: bytes, filename: str) -> Response:
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 def scan_to_dict(scan: Scan) -> dict:

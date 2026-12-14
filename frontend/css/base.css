@@ -20,6 +20,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .xs{font-size:var(--t-xs)}
 .num{font-variant-numeric:tabular-nums}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+a.sr-only:focus{z-index:99;top:12px;left:12px;width:auto;height:auto;margin:0;padding:10px 16px;clip:auto;border-radius:10px;background:var(--accent);color:var(--on-accent)}
 
 /* ---------- page frame ---------- */
 .wrap{width:100%;max-width:var(--page);margin:0 auto;padding:0 var(--s5)}

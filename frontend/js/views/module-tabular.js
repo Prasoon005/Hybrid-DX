@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { level } from '../content.js';
 import { clear, h, pct } from '../ui/dom.js';
 import { arrow } from '../ui/button.js';
+import { scanPdf } from '../ui/download.js';
 import { icon } from '../ui/icon.js';
 import { reduced } from '../ui/motion.js';
 import { copyButton, nextScans, tabStatus, waiting } from '../ui/scan-parts.js';
@@ -111,7 +112,7 @@ export function mountTabular(frame) {
       flagged.length ? h('p', { class: 'notice' }, icon('alert', 18),
         h('span', {}, `${flagged.join(', ')} ${flagged.length > 1 ? 'are' : 'is'} outside what the model saw in training, so treat this result with care.`)) : null,
       h('div', { class: 'row wrap-row' }, readAloud(`Your estimated ${mod.labels[1].toLowerCase()} risk is ${Math.round(p * 100)} percent, which is ${lv.name.toLowerCase()}. ${SENTENCE[lv.id]} This is not a diagnosis.`),
-        copyButton(`Hybrid DX, ${c.name}: ${Math.round(p * 100)}% risk (${lv.name.toLowerCase()}). Not a diagnosis.`)),
+        copyButton(`Hybrid DX, ${c.name}: ${Math.round(p * 100)}% risk (${lv.name.toLowerCase()}). Not a diagnosis.`), scanPdf(r.scan_id)),
       lv.id === 'low' ? null : nextScans(mod.id, frame.ready, frame.base),
       frame.kept(r),
       disclaimer());

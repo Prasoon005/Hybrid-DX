@@ -20,6 +20,9 @@ limiter = LoginLimiter()
 register_limiter = LoginLimiter(max_failures=20, window_s=600)
 # Wrong passwords per IP across all emails: stops password spraying.
 ip_limiter = LoginLimiter(max_failures=30, window_s=900)
+# Wrong passwords per account, from any address: behind a proxy the address comes
+# from a header a visitor can write, so the limits above can be dodged.
+account_limiter = LoginLimiter(max_failures=20, window_s=900)
 
 
 class Register(BaseModel):
@@ -71,13 +74,16 @@ def login(body: Login, request: Request, db: Session = Depends(get_db)):
     key = f"{ip}|{email}"
     limiter.check(key)
     ip_limiter.check(ip)
+    account_limiter.check(email)
     user = db.query(User).filter_by(email=email).first()
     ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
     if not (user and ok):
         limiter.fail(key)
         ip_limiter.fail(ip)
+        account_limiter.fail(email)
         raise HTTPException(401, "Email or password is wrong.")
     limiter.reset(key)
+    account_limiter.reset(email)
     return {"token": create_token(user), "user": public_user(user)}
 
 

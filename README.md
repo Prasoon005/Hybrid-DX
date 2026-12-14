@@ -13,7 +13,8 @@ short_description: Six medical AI models (skin, brain, eye, hair, diabetes, hear
 
 A web application that serves six machine-learning models for medical screening through a single
 FastAPI backend: four image classifiers (skin, brain MRI, retina, scalp) and two risk models built on
-routine check-up readings (diabetes, heart disease).
+routine check-up readings (diabetes, heart disease). A guided check starts from symptoms, suggests which
+scans fit, and combines their results into one report by body system, with a PDF to keep.
 
 > **Disclaimer:** Hybrid DX is an academic research project and is not a medical device.
 > Its predictions are not a diagnosis and must not be used for clinical decisions.
@@ -30,6 +31,7 @@ routine check-up readings (diabetes, heart disease).
   - [Skin](#skin) · [Brain](#brain) · [Eye](#eye) · [Hair](#hair)
   - [Risk modules: how a prediction works](#risk-modules-how-a-prediction-works)
   - [Diabetes](#diabetes) · [Heart](#heart)
+- [Guided check and combined report](#guided-check-and-combined-report)
 - [Tech stack](#tech-stack)
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
@@ -89,7 +91,7 @@ The skin, brain, eye and hair modules share one interface and one processing pip
 Each module page also includes a **Toolkit** of five tools, a session history of recent results,
 a *How it works* section, the list of detectable conditions with per-class test recall, key facts,
 and a *Before you trust a result* section describing the model's known weaknesses. Results can be
-read aloud and downloaded as an HTML report.
+read aloud, and signed-in patients can download them as a PDF.
 
 **Toolkit (image modules)**
 
@@ -374,12 +376,52 @@ oldpeak (ST depression) and ST slope. Random forest trained on 734 records.
 
 ---
 
+## Guided check and combined report
+
+1. **Symptoms** - pick what you notice, filtered by body part if you like. A hand-written table gives each
+   symptom a weight of 1 to 3 for the scans it points to; a scan is suggested from a total of 2. Four
+   symptoms, such as chest pain, show a call-112 warning first.
+2. **Scans** - run the suggested ones in any order, skip any, or add others.
+3. **Report** - one overall answer, a risk for each body system, what to do next, and how the results
+   affected each other. Patients can open it again and download a PDF. Guests can use the whole flow,
+   but their report is not saved.
+
+### How results are combined
+
+Each scan gives one risk from 0 to 1, for example 1 minus the probability of "normal" for the eye. Below 30%
+is Low, 30% to 60% Moderate, above 60% High. Scalp results have no risk score, because every class of that
+model is a condition.
+
+When one result matters for another, the second is raised in log-odds:
+
+```
+after = sigmoid( logit(before) + sum of beta x (p_source - 0.5) x 2 )      only where p_source > 0.5
+```
+
+| From | To | beta | Why | Source |
+|------|----|:----:|-----|:------:|
+| Blood sugar | Eye, diabetic retinopathy share only | 0.8 | High blood sugar damages the small vessels of the retina | [1] |
+| Eye, diabetic retinopathy share only | Blood sugar | 0.5 | Retinopathy becomes more likely the longer someone has diabetes | [1] |
+| Blood sugar | Heart | 0.6 | Adults with diabetes are nearly twice as likely to have heart disease or stroke | [2] |
+| Heart | Blood sugar | 0.3 | Both share risk factors such as high blood pressure | [2] |
+
+- A link can only **raise** a risk. A reassuring result never hides a warning.
+- The direction of each link comes from the sources below. Its **strength (beta) was set by hand, not learned
+  from data**: no public dataset pairs one patient's images with their readings. The combined numbers have
+  not been clinically validated.
+
+Example: a diabetes risk of 89% raises the retinopathy share from 30% to 44%, and the overall eye risk from
+41% to 55%.
+
+[1] National Eye Institute, [Diabetic Retinopathy](https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/diabetic-retinopathy), updated September 2025.
+[2] National Institute of Diabetes and Digestive and Kidney Diseases, [Diabetes, Heart Disease, & Stroke](https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/heart-disease-stroke), reviewed April 2021.
+
 ## Tech stack
 
-- **Backend:** Python 3.13, FastAPI, Uvicorn, SQLAlchemy (SQLite), PyJWT, bcrypt
+- **Backend:** Python 3.13, FastAPI, Uvicorn, SQLAlchemy (SQLite), PyJWT, bcrypt, ReportLab
 - **ML:** PyTorch / torchvision (EfficientNet-B0), scikit-learn, Hugging Face Transformers (CLIP)
 - **Frontend:** HTML, CSS and vanilla JavaScript (ES modules, no build step)
-- **Testing:** pytest, httpx, pip-audit
+- **Testing:** pytest, httpx, pypdf, pip-audit
 - **Deployment:** Docker, Hugging Face Spaces
 
 ## Project structure
@@ -392,20 +434,24 @@ backend/
   auth.py             Password hashing, sign-in tokens and role checks
   db.py, models_db.py SQLite database and tables (users, scans, reports, events)
   scans.py            Saving scans and deciding who may see them
-  risk.py             One risk number per module, used by history and charts
+  risk.py             One risk number per module
+  routing.py          Which scans fit the chosen symptoms (table in symptoms.json)
+  fusion.py           Combines several results into one report
+  reports.py          PDF reports for a scan and for a whole check
   security.py         Security headers, request limits, login rate limiting
   seed.py             Demo accounts created on first start
-  routes/             Account and scan-history endpoints
+  routes/             Account, scan, check and report endpoints
   requirements.txt    Pinned Python dependencies
 frontend/
   index.html          Single-page app shell
   css/                Design tokens, base layout, components and screens
   js/main.js          Entry point and routes
-  js/views/           Screens: landing, sign in, scan chooser, scan screens
+  js/views/           Screens: landing, sign in, symptom check, scans, report
   js/tools/           "More detail" tools (heatmap, what-if, compare, ...)
+  js/lib/             Rules without any screen code (ranking, check in progress, report wording)
   js/ui/              Small shared pieces (DOM helper, motion, body map, risk ring)
   assets/             Fonts, icons and favicon
-tests/                Backend tests (pytest)
+tests/                Backend and frontend-rule tests (pytest)
 models/               Trained weights (*.pt, *.joblib), metrics and input schemas
 training/             Data preparation and training scripts
 docs/
@@ -465,7 +511,7 @@ or read the random password printed once in the server log.
 ### Tests
 
 ```bash
-pytest -q          # backend tests
+pytest -q          # all tests; the frontend rules also need Node.js
 pip-audit -r backend/requirements.txt   # known vulnerabilities in dependencies
 ```
 
@@ -481,7 +527,7 @@ The container requires roughly 2 GB of memory.
 
 ## API
 
-Interactive OpenAPI documentation is served at `/docs`.
+The OpenAPI description is served at `/openapi.json`.
 
 | Method | Endpoint                           | Description                                                                             |
 |--------|------------------------------------|-----------------------------------------------------------------------------------------|
@@ -495,6 +541,14 @@ Interactive OpenAPI documentation is served at `/docs`.
 | GET    | `/api/auth/me`                     | The signed-in user                                                                      |
 | GET    | `/api/scans`                       | Your saved scans (doctors: an assigned patient's, with `?patient_id=`)                  |
 | GET    | `/api/scans/{id}`, `/api/scans/{id}/image` | One saved scan and its image, only for its owner, their doctor or an admin      |
+| GET    | `/api/scans/{id}/pdf`              | The same scan as a PDF report                                                           |
+| GET    | `/api/symptoms`                    | The symptom list with its weights                                                       |
+| POST   | `/api/route`                       | Suggested scans for a list of symptoms                                                  |
+| POST   | `/api/fuse`                        | Combine a guest's results; nothing is stored                                            |
+| POST   | `/api/sessions`                    | Start a saved check (patients)                                                          |
+| GET, PATCH | `/api/sessions/{id}`           | A check with its scans; change its symptoms until it has a report                       |
+| POST   | `/api/sessions/{id}/report`        | Combine the check's scans; asking again returns the same report                         |
+| GET    | `/api/reports/{id}`, `/api/reports/{id}/pdf` | A saved report, as data or as a PDF                                           |
 
 Predictions made while signed in as a patient are saved to that patient's history. Guests can use
 every scan; their results are not saved.
@@ -548,6 +602,7 @@ in `/app/data` resets when the Space restarts, and the demo accounts are recreat
 
 ## Limitations
 
+- The strength of the links between results in the combined report was set by hand and is not clinically validated.
 - The skin and eye models were trained on dermatoscopic and fundus images respectively; ordinary
   smartphone photographs are out of distribution and produce unreliable results.
 - HAM10000 includes multiple images of the same lesion, so a random split slightly inflates the

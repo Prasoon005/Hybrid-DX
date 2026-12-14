@@ -41,9 +41,10 @@ class SecurityHeaders(BaseHTTPMiddleware):
             if int(length) > limit:
                 return self._secure(JSONResponse({"detail": "Request is too large."}, status_code=413))
         response = self._secure(await call_next(request))
-        if not request.url.path.startswith("/api/"):
-            # Site files: always check for a newer version (cheap 304 when unchanged).
-            response.headers.setdefault("Cache-Control", "no-cache")
+        # Answers can hold someone's health data, so no browser or proxy keeps them.
+        # Site files: always check for a newer version (cheap 304 when unchanged).
+        private = request.url.path.startswith("/api/")
+        response.headers.setdefault("Cache-Control", "no-store" if private else "no-cache")
         return response
 
     @staticmethod
