@@ -335,7 +335,7 @@ def test_saved_readings_use_their_friendly_names():
 
 # ---------- the doctor's patients ----------
 def patient(name, overall=None, last=None):
-    return {"id": len(name), "name": name, "overall": overall, "last_scan_at": last and f"{last}T10:30:00+00:00"}
+    return {"id": len(name), "name": name, "attention": overall and {"level": overall, "module": None, "risk": None}, "last_scan_at": last and f"{last}T10:30:00+00:00"}
 
 
 def people_js(expression, *data):
@@ -350,6 +350,13 @@ def test_patients_who_need_attention_come_first():
     assert groups == [["high", ["High, newer", "High, older"]], ["moderate", ["Moderate"]], ["low", ["Low"]],
                       [None, ["Scans, no report", "No scans"]]]
     assert people_js("(r) => m.groups(r)", []) == []
+
+
+def test_the_list_says_where_a_level_came_from():
+    why = "(p) => m.because(p)"
+    assert people_js(why, {"attention": {"level": "high", "module": "diabetes", "risk": .804}}) == "Diabetes scan, 80%"
+    assert people_js(why, {"attention": {"level": "low", "module": None, "risk": None}}) == "Latest combined report"
+    assert people_js(why, {"attention": None}) == ""
 
 
 def test_filter_by_name_ignores_case_and_accents():

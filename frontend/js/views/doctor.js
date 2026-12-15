@@ -1,7 +1,7 @@
 // A doctor's patients, the ones who need a look first at the top, and one
 // patient's whole history with room to write a note.
 import { api, session } from '../api.js';
-import { about, byName, groups } from '../lib/people.js';
+import { about, because, byName, groups } from '../lib/people.js';
 import { ago } from '../lib/history.js';
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icon.js';
@@ -33,19 +33,19 @@ export const patientsPage = () => asDoctor('/patients', async () => {
   function draw() {
     const found = byName(patients, find.value);
     list.replaceChildren(...groups(found).map(({ level, patients: rows }) => {
-      const [word, tone] = LEVEL[level] || ['No report yet', 'muted'];
+      const [word, tone] = LEVEL[level] || ['Nothing to judge yet', 'muted'];
       return h('section', { class: 'month ward-level' }, h('h2', { class: tone }, word), h('ul', {}, rows.map(row)));
     }));
     none.textContent = found.length ? '' : `Nobody called "${find.value.trim()}".`;
   }
   draw();
   return h('div', { class: 'wrap past' },
-    h('div', { class: 'page-intro' }, h('h1', {}, 'Your patients'), h('p', { class: 'lead' }, 'Sorted by their latest combined report.')),
+    h('div', { class: 'page-intro' }, h('h1', {}, 'Your patients'), h('p', { class: 'lead' }, 'Sorted by their latest results. A risky scan counts even before a combined report.')),
     patients.length >= FILTER_FROM ? h('div', { class: 'field ward-find' }, h('label', { for: find.id }, 'Find by name'), find) : null, list, none);
 });
 
 const row = (p) => h('li', {}, h('a', { class: 'entry patient', href: `#/patients/${p.id}` },
-  h('span', { class: 'entry-text' }, h('b', {}, p.name), h('span', { class: 'small muted' }, about(p))),
+  h('span', { class: 'entry-text' }, h('b', {}, p.name), h('span', { class: 'small muted' }, [about(p), because(p)].filter(Boolean).join('. '))),
   h('span', { class: 'small muted' }, p.last_scan_at ? `Last scan ${ago(p.last_scan_at)}` : 'No scans yet'), icon('arrow-right', 18)));
 
 export const patientPage = ({ id }) => asDoctor(`/patients/${id}`, async () => {

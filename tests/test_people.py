@@ -225,3 +225,16 @@ def test_a_scan_names_its_patient_for_the_doctor(client, db_session, people, tok
     sid = save_scan(db_session, people[0], "heart", "tabular", result("heart", .2)).id
     for who in (people[0], people[2]):
         assert client.get(f"/api/scans/{sid}", headers=token_for(who)).json()["patient_name"] == "Asha Rao"
+
+
+def test_doctor_list_flags_a_high_scan_without_a_report(client, db_session, people, token_for):
+    p, q, d, e = people
+    look = lambda: client.get("/api/doctor/patients", headers=token_for(d)).json()[0]["attention"]  # noqa: E731
+    assert look() is None
+    save_scan(db_session, p, "diabetes", "tabular", result("diabetes", .8))
+    assert look() == {"level": "high", "module": "diabetes", "risk": .8}
+    save_scan(db_session, p, "diabetes", "tabular", result("diabetes", .2))      # only the newest of a kind counts
+    save_scan(db_session, p, "heart", "tabular", result("heart", .45))
+    assert look() == {"level": "moderate", "module": "heart", "risk": .45}
+    report_for(client, db_session, p, token_for(p), ("heart", .9))
+    assert look()["level"] == "high" and look()["module"] is None                  # the report, when it is as bad or worse

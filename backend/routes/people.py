@@ -12,6 +12,7 @@ from ..auth import require_role
 from ..db import get_db
 from ..history import history, note_to_dict
 from ..models_db import CheckSession, DoctorPatient, Note, Report, Scan, User, iso
+from ..risk import level_of
 from ..scans import require_view
 
 router = APIRouter(prefix="/api", tags=["people"])
@@ -49,10 +50,31 @@ def my_patients(doctor: User = Depends(doctor_only), db: Session = Depends(get_d
     latest = {patient_id: report for report, patient_id in
               db.query(Report, CheckSession.patient_id).join(CheckSession, CheckSession.id == Report.session_id)
               .filter(Report.id.in_(newest))}
+    newest_scans = {}                       # (patient, kind) -> its newest scan with a risk score
+    for scan in (db.query(Scan).filter(Scan.patient_id.in_(ids), Scan.risk.isnot(None))
+                 .order_by(Scan.created_at, Scan.id)):
+        newest_scans[scan.patient_id, scan.module] = scan
     return [{"id": p.id, "name": p.name, "sex": p.sex, "birth_year": p.birth_year,
+             "attention": _attention(latest.get(p.id), [s for (pid, _), s in newest_scans.items() if pid == p.id]),
              "last_scan_at": iso(last_scan[p.id]) if p.id in last_scan else None,
              "overall": latest[p.id].fusion["overall"] if p.id in latest else None,
              "report_id": latest[p.id].id if p.id in latest else None} for p in patients]
+
+
+WORST = {"high": 0, "moderate": 1, "low": 2}
+
+
+def _attention(report: Report | None, scans: list[Scan]) -> dict | None:
+    """How worrying a patient looks now: the latest combined report, unless the
+    newest scan of some kind is worse. A high scan never waits for a report."""
+    best = None
+    if report and report.fusion["overall"] in WORST:
+        best = {"level": report.fusion["overall"], "module": None, "risk": None}
+    for scan in sorted(scans, key=lambda s: -s.risk):
+        level = level_of(scan.risk)
+        if best is None or WORST[level] < WORST[best["level"]]:
+            best = {"level": level, "module": scan.module, "risk": scan.risk}
+    return best
 
 
 @router.get("/doctor/patients/{patient_id}")

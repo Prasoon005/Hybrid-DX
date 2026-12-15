@@ -577,7 +577,7 @@ The OpenAPI description is served at `/openapi.json`.
 
 Predictions made while signed in as a patient are saved to that patient's history. **My history** shows
 how each risk moved over time, every saved scan and report by month, and the notes a doctor left on them.
-Doctors get **My patients**: the people assigned to them, highest risk first, each with their full history
+Doctors get **My patients**: the people assigned to them, highest risk first (a risky scan counts even before a combined report), each with their full history
 and a place to write a note on any scan or report. The patient sees the note straight away. Guests can use
 every scan; their results are not saved.
 
