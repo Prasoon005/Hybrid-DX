@@ -92,7 +92,7 @@ function buildNav() {
   const keys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
   nav.append(h('button', { class: 'find-open', type: 'button', onclick: openFinder, 'aria-label': 'Find a scan' }, icon('search', 17), h('span', { class: 'find-word' }, 'Find a scan'), h('kbd', { 'aria-hidden': 'true' }, keys)),
     h('a', { href: '#/', class: 'nav-home' }, 'Home'), h('a', { href: '#/check' }, 'Symptom check'), h('a', { href: '#/scan' }, 'Scans'),
-    { patient: h('a', { href: '#/history' }, 'My history'), doctor: h('a', { href: '#/patients' }, 'My patients') }[session.user?.role] || h('a', { href: '#/about' }, 'How it works'), theme);
+    { patient: h('a', { href: '#/history' }, 'My history'), doctor: h('a', { href: '#/patients' }, 'My patients'), admin: h('a', { href: '#/admin' }, 'Admin') }[session.user?.role] || h('a', { href: '#/about' }, 'How it works'), theme);
   if (session.user) {
     nav.append(
       h('span', { class: 'who', title: session.user.email },

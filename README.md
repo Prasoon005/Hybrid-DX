@@ -464,7 +464,7 @@ frontend/
   index.html          Single-page app shell
   css/                Design tokens, base layout, components and screens
   js/main.js          Entry point and routes
-  js/views/           Screens: landing, sign in, symptom check, scans, report, history, saved scan, doctor's patients
+  js/views/           Screens: landing, sign in, symptom check, scans, report, history, saved scan, doctor's patients, admin
   js/tools/           "More detail" tools (heatmap, what-if, compare, ...)
   js/lib/             Rules without any screen code (ranking, check in progress, report wording)
   js/ui/              Small shared pieces (DOM helper, motion, body map, risk ring)
@@ -567,6 +567,10 @@ The OpenAPI description is served at `/openapi.json`.
 | GET    | `/api/doctor/patients`             | The patients assigned to you, with their latest report (doctors)                        |
 | GET    | `/api/doctor/patients/{id}`        | One assigned patient's history (doctors)                                                |
 | POST   | `/api/notes`                       | Leave a note on an assigned patient's report or scan (doctors)                          |
+| GET    | `/api/admin/stats`                 | Scans per day and per scan, pictures turned away, how reports came out (admin)          |
+| GET    | `/api/admin/users`                 | Every account with its role and its doctors; never a password or a result (admin)      |
+| PATCH  | `/api/admin/users/{id}`            | Change someone's role; their doctor-patient links go with it (admin, not their own)     |
+| POST   | `/api/admin/assign`                | Give a patient to a doctor or take them away; safe to repeat (admin)                    |
 | GET    | `/api/symptoms`                    | The symptom list with its weights                                                       |
 | POST   | `/api/route`                       | Suggested scans for a list of symptoms                                                  |
 | POST   | `/api/fuse`                        | Combine a guest's results; nothing is stored                                            |
@@ -579,7 +583,9 @@ Predictions made while signed in as a patient are saved to that patient's histor
 how each risk moved over time, every saved scan and report by month, and the notes a doctor left on them.
 Doctors get **My patients**: the people assigned to them, highest risk first (a risky scan counts even before a combined report), each with their full history
 and a place to write a note on any scan or report. The patient sees the note straight away. Guests can use
-every scan; their results are not saved.
+every scan; their results are not saved. The admin gets **Activity** (how the site is used, in counts only) and
+**People** (make someone a doctor, then tick which patients they look after). People create their own accounts,
+so the admin never sets or sees a password.
 
 Image predictions return the label, class probabilities, a Grad-CAM map, stability results and the
 image-type check outcome.

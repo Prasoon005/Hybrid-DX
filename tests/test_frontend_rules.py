@@ -1,6 +1,7 @@
 """The browser repeats a few server rules so pages can react at once. These tests
 run the real browser code in node and hold it to the server's answer."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -376,3 +377,64 @@ def test_age_and_sex_in_words():
 
 def test_a_doctor_is_not_called_just_dr():
     assert [people_js("m.shortName", n) for n in ("Dr. Meera Iyer", "dr Bose", "Rahul Sharma", "Dr", "")] == ["Dr. Meera", "dr Bose", "Rahul", "Dr", ""]
+
+
+# ---------- the admin's screens ----------
+def stats_js(expression, *data):
+    args = ", ".join(json.dumps(d) for d in data)
+    return run_js("lib/stats.js", f"const f = {expression}; console.log(JSON.stringify(f({args}) ?? null))")
+
+
+def site(scans, wrong):
+    return {"totals": {"scans": scans, "wrong_images": wrong, "patients": 3, "reports": 1}}
+
+
+def test_activity_headline_says_it_in_one_sentence():
+    say = "(s, r) => m.headline(s, r)"
+    assert stats_js(say, site(42, 3), "7d") == "42 scans in the last 7 days, 3 pictures turned away"
+    assert stats_js(say, site(1, 1), "30d") == "1 scan in the last 30 days, 1 picture turned away"
+    assert stats_js(say, site(5, 0), "all") == "5 scans so far"
+    assert stats_js(say, site(0, 0), "7d") == "No scans in the last 7 days"
+    assert stats_js(say, site(0, 2), "7d") == "No scans in the last 7 days, 2 pictures turned away"
+    assert stats_js(say, site(1200, 0), "all") == "1,200 scans so far"
+
+
+def test_chart_ticks_are_whole_numbers():
+    for top in (0, 1, 2, 3, 7, 42, 99, 1234):
+        t = stats_js("m.ticks", top)
+        assert t[0] == 0 and t[-1] >= top and 2 <= len(t) <= 6, (top, t)
+        assert all(isinstance(x, int) for x in t), (top, t)
+        assert len({b - a for a, b in zip(t, t[1:])}) == 1, (top, t)
+    assert stats_js("m.ticks", 3) == [0, 1, 2, 3]
+
+
+def test_people_search_finds_name_or_email():
+    users = [{"name": "José Álvarez", "email": "jose@x.test"}, {"name": "Asha Rao", "email": "asha@clinic.test"}]
+    find = "(u, q) => m.findUser(u, q).map((p) => p.name)"
+    assert people_js(find, users, "jose") == ["José Álvarez"]
+    assert people_js(find, users, "CLINIC") == ["Asha Rao"]
+    assert len(people_js(find, users, "  ")) == 2
+
+
+def test_a_role_change_names_what_is_lost():
+    users = [{"id": 1, "name": "Dr. Meera Iyer", "role": "doctor", "doctor_ids": []},
+             {"id": 2, "name": "Asha Rao", "role": "patient", "doctor_ids": [1, 4]},
+             {"id": 3, "name": "Vik", "role": "patient", "doctor_ids": [1]},
+             {"id": 5, "name": "Nia", "role": "patient", "doctor_ids": []}]
+    loss = "(u, all) => m.loss(u, all)"
+    assert people_js(loss, users[0], users) == "Dr. Meera Iyer will lose access to 2 patients."
+    assert people_js(loss, users[2], users) == "Vik will lose their doctor."
+    assert people_js(loss, users[1], users) == "Asha Rao will lose their 2 doctors."
+    assert people_js(loss, users[3], users) == ""
+    assert people_js(loss, {**users[0], "id": 9}, users) == ""
+    assert people_js(loss, {**users[0], "id": 3}, [users[0], {**users[1], "doctor_ids": [3]}]) == "Dr. Meera Iyer will lose access to 1 patient."
+
+
+def test_a_stats_day_is_read_as_the_calendar_date():
+    for tz in ("America/Los_Angeles", "Asia/Kolkata", "Pacific/Kiritimati"):
+        run = subprocess.run(["node", "--input-type=module", "-e",
+                              f"import * as m from {json.dumps((ROOT / 'frontend/js/lib/stats.js').as_uri())};"
+                              "console.log(JSON.stringify([m.shortDay('2026-12-01'), m.shortDay('2026-03-15')]))"],
+                             text=True, capture_output=True, timeout=30, env={**os.environ, "TZ": tz})
+        assert run.returncode == 0, run.stderr
+        assert json.loads(run.stdout) == ["1 Dec", "15 Mar"], tz

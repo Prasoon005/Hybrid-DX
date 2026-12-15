@@ -31,3 +31,15 @@ export function shortName(name) {
   const parts = name.trim().split(/\s+/);
   return parts.slice(0, /^dr\.?$/i.test(parts[0]) ? 2 : 1).join(' ');
 }
+
+// The admin's search: part of a name or an email.
+export const findUser = (users, typed) => users.filter((u) => plain(`${u.name} ${u.email}`).includes(plain(typed)));
+
+// What a role change takes away, said before it happens: a doctor's patients, or a patient's doctors.
+export function loss(user, users) {
+  const n = user.role === 'doctor' ? users.filter((u) => u.doctor_ids.includes(user.id)).length
+    : user.role === 'patient' ? user.doctor_ids.length : 0;
+  if (!n) return '';
+  if (user.role === 'doctor') return `${user.name} will lose access to ${n} ${n === 1 ? 'patient' : 'patients'}.`;
+  return `${user.name} will lose their ${n === 1 ? 'doctor' : `${n} doctors`}.`;
+}

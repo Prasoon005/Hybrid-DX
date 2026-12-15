@@ -5,6 +5,7 @@ import { checkScans } from './views/check-scans.js';
 import { checkSymptoms } from './views/check-symptoms.js';
 import { chooser } from './views/chooser.js';
 import { about } from './views/about.js';
+import { activityPage, peoplePage } from './views/admin.js';
 import { patientPage, patientsPage } from './views/doctor.js';
 import { historyPage } from './views/history.js';
 import { record } from './views/record.js';
@@ -25,6 +26,8 @@ route('/history', historyPage);
 route('/record/:id', record);
 route('/patients', patientsPage);
 route('/patients/:id', patientPage);
+route('/admin', activityPage);
+route('/admin/people', peoplePage);
 route('/scan', chooser);
 route('/scan/:id', moduleView);
 
