@@ -22,6 +22,7 @@ from .inference import BadInput, NotReady, Registry, WrongImage
 from .auth import optional_user
 from .db import get_db
 from .models_db import CheckSession, User
+from .routes import admin as admin_routes
 from .routes import auth as auth_routes
 from .routes import checks as check_routes
 from .routes import people as people_routes
@@ -54,6 +55,7 @@ app.include_router(auth_routes.router)
 app.include_router(scan_routes.router)
 app.include_router(check_routes.router)
 app.include_router(people_routes.router)
+app.include_router(admin_routes.router)
 app.add_middleware(SecurityHeaders)
 # Same-origin by default. Other sites may call the API only if listed here.
 _origins = [o.strip() for o in os.environ.get("HDX_CORS_ORIGINS", "").split(",") if o.strip()]
